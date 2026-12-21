@@ -3,11 +3,18 @@ import {
   partyThoughts, obitClosers, obitKnownFor, fishName, headlines, jobLadder, managerTitle, memoBodies, memoSubjects, pick, thoughts, tvThoughts,
 } from './text';
 
-export const W = 1000; // tank units; the renderer scales them to the window
-export const H = 600;
-export const FLOOR = H - 60;
+// Tank units. The tank takes the window's shape, so its width and height follow the screen.
+export let W = 1000;
+export let H = 600;
+export let FLOOR = H - 60;
 export const SURFACE = 40;
 export const TV = { x: 45, y: FLOOR - 160, w: 215, h: 145 };
+export function setTankSize(w: number, h: number): void {
+  W = w;
+  H = h;
+  FLOOR = H - 60;
+  TV.y = FLOOR - TV.h - 15;
+}
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -167,7 +174,7 @@ export function newTank(now: number): Tank {
     records: [], partyUntil: 0, nextParty: now + 45 * 60 * 1000, nextReview: now + 20 * 60 * 1000, famineT: 0, nextLayoff: 0,
   };
   for (let i = 0; i < 6; i++) {
-    hire(tank, newFish(tank, randomGenome(), 150 + rnd() * 700, 120 + rnd() * 300, 1, ADULT_AGE + rnd() * 3 * HOUR));
+    hire(tank, newFish(tank, randomGenome(), 150 + rnd() * (W - 300), 120 + rnd() * (FLOOR - 220), 1, ADULT_AGE + rnd() * 3 * HOUR));
   }
   memo(tank, 'happy', 'Welcome aboard! You are now responsible for this tank. Please keep us fed, clean and away from the TV during work hours. (We will watch the TV.)', 'Welcome to the team');
   news(tank, 'NEW TANK OPENS. RESIDENTS "CAUTIOUSLY OPTIMISTIC"');
@@ -242,7 +249,7 @@ function cared(tank: Tank): void { tank.lastCare = tank.now; }
 export function feed(tank: Tank, x?: number): void {
   // A tap drops a pinch where you tapped; the Feed button feeds everyone, about two flakes each.
   const count = x === undefined ? Math.max(6, tank.fish.length * 2 + 2) : 6;
-  for (let i = 0; i < count; i++) tank.food.push({ x: (x ?? 120 + rnd() * 760) + (rnd() - 0.5) * 60, y: SURFACE + rnd() * 10, vy: 12 + rnd() * 10, drift: rnd() * 6, age: 0 });
+  for (let i = 0; i < count; i++) tank.food.push({ x: (x ?? 120 + rnd() * (W - 240)) + (rnd() - 0.5) * 60, y: SURFACE + rnd() * 10, vy: 12 + rnd() * 10, drift: rnd() * 6, age: 0 });
   sfx.push('feed');
   cared(tank);
 }
@@ -570,7 +577,7 @@ function newTarget(tank: Tank, f: Fish): void {
   }
   if (f.learned.escape >= 1 && tank.plan > 0.25 && r < 0.4) {
     f.activity = 'plan';
-    f.tx = 300 + rnd() * 400; f.ty = SURFACE + 15;
+    f.tx = W * 0.3 + rnd() * W * 0.4; f.ty = SURFACE + 15;
     return;
   }
   f.activity = 'swim';

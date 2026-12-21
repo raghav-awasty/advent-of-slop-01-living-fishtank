@@ -1,5 +1,5 @@
 // Drawing the tank on a canvas. Everything is generated: no images.
-import { FLOOR, H, SURFACE, TV, W, adult, manager, shows, type Fish, type FishRecord, type Tank } from './sim';
+import { FLOOR, H, SURFACE, TV, W, adult, setTankSize, manager, shows, type Fish, type FishRecord, type Tank } from './sim';
 import { tvReady, tvVideo } from './tv';
 
 interface Pebble { x: number; y: number; r: number; c: string }
@@ -9,28 +9,42 @@ interface Plant { x: number; h: number; hue: number; phase: number; blades: numb
 let seed = 7;
 const srand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
-const pebbles: Pebble[] = [];
-for (let i = 0; i < 420; i++) {
-  const l = 35 + srand() * 40;
-  pebbles.push({ x: srand() * W, y: FLOOR + 4 + srand() * (H - FLOOR - 8), r: 2 + srand() * 5, c: `hsl(${20 + srand() * 30} ${20 + srand() * 30}% ${l}%)` });
+let pebbles: Pebble[] = [];
+let algaeBlobs: Blob[] = [];
+let plants: Plant[] = [];
+let sceneryFor = '';
+/** Gravel, algae spots and plants, laid out for the tank's current size. */
+function scenery(): void {
+  const key = `${Math.round(W)}x${Math.round(H)}`;
+  if (key === sceneryFor) return;
+  sceneryFor = key;
+  seed = 7;
+  pebbles = [];
+  for (let i = 0; i < W * 0.45; i++) {
+    const l = 35 + srand() * 40;
+    pebbles.push({ x: srand() * W, y: FLOOR + 4 + srand() * (H - FLOOR - 8), r: 2 + srand() * 5, c: `hsl(${20 + srand() * 30} ${20 + srand() * 30}% ${l}%)` });
+  }
+  pebbles.sort((a, b) => a.y - b.y);
+  algaeBlobs = [];
+  for (let i = 0; i < (W * H) / 4300; i++) algaeBlobs.push({ x: srand() * W, y: SURFACE + srand() * (FLOOR - SURFACE), r: 20 + srand() * 70, at: srand() });
+  const tall = Math.min(1.4, (FLOOR - SURFACE) / 500);
+  plants = [
+    { x: TV.x + TV.w + 30, h: 230, hue: 120, phase: 0, blades: 5 }, { x: TV.x + TV.w + 95, h: 160, hue: 100, phase: 1, blades: 4 },
+    { x: W * 0.62, h: 260, hue: 140, phase: 2, blades: 6 }, { x: W - 70, h: 200, hue: 110, phase: 3, blades: 5 },
+    { x: W * 0.5, h: 120, hue: 90, phase: 4, blades: 3 },
+  ].map((p) => ({ ...p, h: p.h * tall }));
 }
-pebbles.sort((a, b) => a.y - b.y);
-const algaeBlobs: Blob[] = [];
-for (let i = 0; i < 140; i++) algaeBlobs.push({ x: srand() * W, y: SURFACE + srand() * (FLOOR - SURFACE), r: 20 + srand() * 70, at: srand() });
-const plants: Plant[] = [
-  { x: 260, h: 230, hue: 120, phase: 0, blades: 5 }, { x: 330, h: 160, hue: 100, phase: 1, blades: 4 },
-  { x: 690, h: 260, hue: 140, phase: 2, blades: 6 }, { x: 930, h: 200, hue: 110, phase: 3, blades: 5 },
-  { x: 560, h: 120, hue: 90, phase: 4, blades: 3 },
-];
 const bubbles: { x: number; y: number; r: number; v: number }[] = [];
 
 export interface View { scale: number; ox: number; oy: number }
 
 export function viewFor(canvas: HTMLCanvasElement, top: number, bottom: number): View {
+  // The tank fills the window: pick a scale so fish stay a sensible size, then take the window's shape.
   const cw = canvas.clientWidth;
-  const ch = canvas.clientHeight - top - bottom;
-  const scale = Math.min(cw / (W + 40), ch / (H + 30));
-  return { scale, ox: (cw - W * scale) / 2, oy: top + (ch - H * scale) / 2 };
+  const ch = Math.max(200, canvas.clientHeight - top - bottom);
+  const scale = Math.max(0.5, Math.min(1.8, Math.min(cw / 900, ch / 560)));
+  setTankSize(cw / scale, ch / scale);
+  return { scale, ox: 0, oy: top };
 }
 
 export function toTank(v: View, px: number, py: number): { x: number; y: number } {
@@ -70,13 +84,10 @@ export function draw(ctx: CanvasRenderingContext2D, tank: Tank, v: View, t: numb
   ctx.fillStyle = room;
   ctx.fillRect(0, 0, c.clientWidth, c.clientHeight);
 
+  scenery();
   ctx.save();
   ctx.translate(v.ox, v.oy);
   ctx.scale(v.scale, v.scale);
-
-  // Stand.
-  ctx.fillStyle = '#2a1d14';
-  ctx.fillRect(-20, H + 4, W + 40, 26);
 
   ctx.save();
   ctx.beginPath();
@@ -103,7 +114,7 @@ export function draw(ctx: CanvasRenderingContext2D, tank: Tank, v: View, t: numb
   if (night < 1) {
     ctx.globalAlpha = 0.09 * (1 - night);
     ctx.fillStyle = '#fff';
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < Math.ceil(W / 170); i++) {
       const x = 80 + i * 170 + Math.sin(t * 0.3 + i) * 30;
       ctx.beginPath();
       ctx.moveTo(x, SURFACE);
@@ -115,7 +126,7 @@ export function draw(ctx: CanvasRenderingContext2D, tank: Tank, v: View, t: numb
     ctx.globalAlpha = 1;
   }
   if (night > 0) {
-    const moon = ctx.createRadialGradient(780, 120, 10, 780, 120, 260);
+    const moon = ctx.createRadialGradient(W * 0.75, 120, 10, W * 0.75, 120, 260);
     moon.addColorStop(0, `rgba(190,210,255,${0.18 * night})`);
     moon.addColorStop(1, 'rgba(190,210,255,0)');
     ctx.fillStyle = moon;
@@ -193,23 +204,20 @@ export function draw(ctx: CanvasRenderingContext2D, tank: Tank, v: View, t: numb
   // Speech bubbles on top of everything.
   for (const f of tank.fish) if (f.thoughtT > 0 && f.thought) bubble(ctx, f);
 
-  ctx.restore();
-
-  // Lid: ajar when the fish have been working on it.
+  // Lid along the top edge: it tips open when the fish have been working on it.
   ctx.save();
   const ajar = (1 - tank.lid) * 0.5 + tank.plan * 0.6;
   ctx.translate(W, 0);
-  ctx.rotate(-Math.min(0.12, ajar * 0.12));
+  ctx.rotate(-Math.min(0.05, ajar * 0.05));
   ctx.fillStyle = '#1d1d22';
-  ctx.fillRect(-W - 10, -14, W + 20, 14);
+  ctx.fillRect(-W - 10, -6, W + 20, 14);
   ctx.fillStyle = '#34343c';
-  ctx.fillRect(-W - 10, -14, W + 20, 4);
+  ctx.fillRect(-W - 10, 4, W + 20, 3);
   ctx.restore();
 
-  // Glass frame.
-  ctx.strokeStyle = '#1d1d22';
-  ctx.lineWidth = 12;
-  ctx.strokeRect(-4, -2, W + 8, H + 6);
+  ctx.restore();
+
+  // A glint on the glass.
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -275,7 +283,7 @@ function drawPlants(ctx: CanvasRenderingContext2D, t: number, layer: number): vo
 }
 
 function drawCastle(ctx: CanvasRenderingContext2D, tank: Tank): void {
-  const x = 780;
+  const x = Math.max(TV.x + TV.w + 160, W - 270);
   const y = FLOOR + 4;
   ctx.fillStyle = '#8d8a9a';
   ctx.fillRect(x, y - 110, 120, 110);

@@ -16,16 +16,15 @@ if (app === null) throw new Error('Missing #app in index.html');
 
 app.innerHTML = `
   <canvas id="tank" aria-label="An aquarium full of fish who work in an office"></canvas>
-  <header class="hud">
-    <h1>Living fishtank <small>Fish &amp; Co., Tank Division</small></h1>
-    <div class="meters" id="meters"></div>
-  </header>
   <aside class="card" id="card" hidden></aside>
   <aside class="inbox" id="inbox" hidden>
     <div class="inbox-head"><strong>Inbox</strong><button id="close-inbox" aria-label="Close inbox">✕</button></div>
     <ol id="memos"></ol>
   </aside>
   <footer class="dock">
+    <div class="panel">
+      <div class="brand"><h1>Living fishtank</h1><small>Fish &amp; Co., Tank Division</small></div>
+      <div class="meters" id="meters"></div>
     <div class="tools" id="tools">
       <button data-act="add" class="add">➕ Add a fish</button>
       <button data-act="feed" title="Drop flakes. You can also tap the water anywhere.">🍤 Feed</button>
@@ -39,6 +38,7 @@ app.innerHTML = `
       <button data-act="family">🌳 Family</button>
       <button data-act="sound" id="sound">🔇 Sound</button>
       <button data-act="restock" id="restock" hidden>🛍️ Buy 4 fish</button>
+    </div>
     </div>
     <div class="ticker"><span class="tag">TANK NEWS</span><div class="track"><span id="news"></span></div></div>
   </footer>
@@ -58,11 +58,12 @@ function resize(): void {
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
-  const top = $('.hud').getBoundingClientRect().bottom + 8;
-  const bottom = window.innerHeight - $('.dock').getBoundingClientRect().top + 8;
-  view = viewFor(canvas, top, bottom);
+  const bottom = window.innerHeight - $('.dock').getBoundingClientRect().top;
+  document.documentElement.style.setProperty('--dock', `${bottom}px`);
+  view = viewFor(canvas, 0, bottom);
 }
 window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe($('.dock'));
 
 // ---- While you were away -----------------------------------------------------------------------
 
@@ -237,7 +238,7 @@ let newsText = '';
 function ui(): void {
   const s = stats(tank);
   let html = meter('Food', s.food) + meter('Water', s.water) + meter('Glass', s.glass) + meter('Filter', s.filter, 0.25) + meter('Morale', s.morale, 0.4);
-  if (tank.plan > 0.05) html += `<div class="meter plan"><span>Suspicious activity</span><i style="--v:${Math.round(tank.plan * 100)}%"></i></div>`;
+  if (tank.plan > 0.05) html += `<div class="meter plan"><span title="Suspicious activity">Suspicious</span><i style="--v:${Math.round(tank.plan * 100)}%"></i></div>`;
   if (tank.striking) html += '<div class="strike">ON STRIKE</div>';
   $('#meters').innerHTML = html;
 
