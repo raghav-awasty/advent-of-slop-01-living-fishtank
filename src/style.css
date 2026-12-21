@@ -106,8 +106,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 
 /* ---- The control console --------------------------------------------------------------------- */
 .console {
-  position: relative; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 0.55rem;
-  padding: 0.6rem 0.8rem 0.55rem;
+  position: relative; display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: 0.5rem;
+  padding: 0.5rem 0.7rem 0.45rem;
   background:
     repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px),
     linear-gradient(#3c4048, #24272d 55%, #1b1d22);
@@ -115,7 +115,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 -8px 24px rgba(0,0,0,0.45);
 }
 .module {
-  position: relative; margin: 0; padding: 0.95rem 0.6rem 0.5rem;
+  position: relative; margin: 0; padding: 0.9rem 0.55rem 0.45rem; flex: none;
   border-radius: 8px;
   background: linear-gradient(#1a1c21, #202329);
   box-shadow: inset 0 2px 5px rgba(0,0,0,0.7), inset 0 -1px 0 rgba(255,255,255,0.06), 0 1px 0 rgba(255,255,255,0.08);
@@ -127,7 +127,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 }
 .plate {
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.05rem;
-  position: relative; padding: 0.4rem 1.4rem; border-radius: 6px;
+  position: relative; flex: none; padding: 0.3rem 1.2rem; border-radius: 6px;
   background: linear-gradient(135deg, #c9b37a, #8c7646 60%, #b49b62);
   color: #2a2010; box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 4px rgba(0,0,0,0.5);
   text-shadow: 0 1px 0 rgba(255,255,255,0.35);
@@ -144,11 +144,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 .screw::after { content: ''; position: absolute; left: 1px; right: 1px; top: 3px; height: 1px; background: #333; transform: rotate(35deg); }
 
 /* Gauges: lamp, label, LED segment bar, digital readout. */
-.gauges { display: grid; grid-template-columns: repeat(2, auto); gap: 0.28rem 0.9rem; }
-.gauge { display: grid; grid-template-columns: auto 3.4rem auto 1.7rem; align-items: center; gap: 0.35rem; }
+.gauges { display: grid; grid-template-columns: repeat(3, auto); gap: 0.45rem 0.8rem; height: 100%; align-content: center; }
+.gauge { display: grid; grid-template-columns: auto 3rem auto 1.7rem; align-items: center; gap: 0.3rem; }
 .gauge span { font: 700 0.62rem/1 ui-monospace, Menlo, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: #c8ced8; }
 .gauge i {
-  display: block; width: 86px; height: 10px; border-radius: 2px;
+  display: block; width: var(--bar, 68px); height: 10px; border-radius: 2px;
   background: linear-gradient(90deg, var(--c) var(--v), #2b2f36 var(--v));
   -webkit-mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
   mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
@@ -176,10 +176,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 @keyframes blink { 50% { opacity: 0.35; } }
 
 /* Keys: chunky buttons with a status LED. */
-.keyrow { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.keyrow { display: flex; gap: 0.35rem; align-items: center; flex-wrap: nowrap; }
 .key {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
-  min-width: 3.9rem; height: 3.3rem; padding: 0.35rem 0.4rem 0.3rem;
+  min-width: 3.6rem; height: 3rem; padding: 0.3rem 0.4rem 0.25rem;
   border: 0; border-radius: 7px; cursor: pointer;
   font: 700 0.62rem/1 ui-monospace, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #dfe3ea;
   background: linear-gradient(#4b515b, #33373e);
@@ -206,7 +206,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 .tvctl { display: flex; gap: 0.5rem; align-items: center; height: 100%; }
 .lcd {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.15rem;
-  width: 13.5rem; height: 3.3rem; padding: 0.3rem 0.55rem; border-radius: 4px; cursor: pointer; text-align: left;
+  width: var(--lcd, 11rem); height: 3rem; padding: 0.3rem 0.55rem; border-radius: 4px; cursor: pointer; text-align: left;
   border: 2px solid #0d0f12;
   background: linear-gradient(#26402c, #1b2f20); color: #8dff9e;
   font: 700 0.78rem/1.15 ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.06em;
@@ -232,6 +232,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 .switch.on i::after { bottom: calc(100% - 1rem - 3px); background: linear-gradient(#7dffa0, #2fb45a); }
 .switch small { font: 700 0.55rem/1 ui-monospace, Menlo, monospace; letter-spacing: 0.12em; color: #8f97a3; }
 
+@media (max-width: 1720px) { .plate { display: none; } }
+@media (max-width: 1440px) {
+  .console { --bar: 46px; --lcd: 8.6rem; gap: 0.4rem; }
+  .gauges { gap: 0.45rem 0.55rem; }
+  .gauge { grid-template-columns: auto 2.8rem auto 1.6rem; gap: 0.25rem; }
+  .key { min-width: 3.2rem; }
+  .module { padding: 0.9rem 0.4rem 0.4rem; }
+}
+@media (max-width: 1180px) {
+  .console { flex-wrap: wrap; }
+}
 @media (max-width: 760px) {
   .plate { display: none; }
   .console { gap: 0.4rem; padding: 0.45rem 0.4rem; }
