@@ -1,5 +1,5 @@
 // Drawing the tank on a canvas. Everything is generated: no images.
-import { FLOOR, H, SURFACE, TV, W, adult, manager, shows, type Fish, type Tank } from './sim';
+import { FLOOR, H, SURFACE, TV, W, adult, manager, shows, type Fish, type FishRecord, type Tank } from './sim';
 import { tvReady, tvVideo } from './tv';
 
 interface Pebble { x: number; y: number; r: number; c: string }
@@ -528,6 +528,37 @@ function drawFish(ctx: CanvasRenderingContext2D, tank: Tank, f: Fish, boss: bool
 }
 
 /** A generated fish: a tapered body with countershading, scales, translucent rayed fins and a proper eye. */
+/**
+ * A still portrait of a fish for the family tree, drawn with the same body as in the tank.
+ * Size follows the fish's genes, so big and small fish look big and small.
+ */
+export function drawPortrait(ctx: CanvasRenderingContext2D, tank: Tank, r: FishRecord, live: Fish | undefined, cx: number, cy: number, maxW: number): void {
+  const g = live?.g ?? r.g;
+  const learned = live?.learned ?? r.learned ?? {};
+  const fake = {
+    id: r.id, g: g ?? { hue: r.hue, hue2: r.hue2, len: 1, tall: 0.45, fin: 1, tail: 0, pattern: 0, speed: 1, life: 3, nervous: 0, philosophy: 0 },
+    learned: { escape: 0, kelp: 0, synergy: 0, shark: 0, lofi: 0, catch: 0, cook: 0, ...learned },
+    activity: 'swim', wiggle: 0, health: 1, startle: 0, spriteHue: r.spriteHue,
+  } as unknown as Fish;
+  const boss = live ? manager(tank) === live : !!r.wasBoss;
+  const L = 31 * fake.g.len;
+  const Hh = L * fake.g.tall * (boss ? 1.6 : 0.95);
+  // Whole fish incl. tail is about 3.3 L wide; scale it so the biggest fish fills the box.
+  const k = maxW / (31 * 1.6 * 3.4);
+  ctx.save();
+  ctx.translate(cx + L * 0.25 * k, cy);
+  ctx.scale(k, k);
+  const img = r.sprite !== undefined ? spriteImage(tank, r.sprite) : undefined;
+  if (img) {
+    const h = drawSprite(ctx, img, fake, L, 0);
+    accessories(ctx, fake, L, h, boss, true);
+  } else {
+    drawRealFish(ctx, fake, L, Hh, 0, 62, 0, boss, 0);
+    accessories(ctx, fake, L, Hh, boss, false);
+  }
+  ctx.restore();
+}
+
 function drawRealFish(ctx: CanvasRenderingContext2D, f: Fish, L: number, Hh: number, wig: number, sat: number, sick: number, boss: boolean, t: number): void {
   const g = f.g;
   const hue = g.hue;

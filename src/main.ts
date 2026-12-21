@@ -4,7 +4,7 @@ import { openWatch, tune, tvVideo } from './tv';
 import { partyNow } from './office';
 import { ambience, attachTv, play, soundOn, toggleSound, tvUpClose } from './audio';
 import { openRecords } from './tree';
-import { draw, fishAt, spriteImage, toTank, viewFor, type View } from './render';
+import { draw, fishAt, toTank, viewFor, type View } from './render';
 import {
   FLOOR, MAX_FISH, sfx, SURFACE, TV, W, addCustomFish, adult, ageText, catchUp, changeWater, feed, jobOf, load, manager, newFilter, newTank,
   noEvents, restock, save, scrub, shows, stats, step, tap, tightenLid, traits, type Events, type Fish,
@@ -151,7 +151,7 @@ $('#tools').addEventListener('click', (e) => {
     case 'tv': tank.tvOn = !tank.tvOn; break;
     case 'inbox': toggleInbox(); break;
     case 'restock': restock(tank); break;
-    case 'family': openRecords(tank, 'tree', (id) => spriteImage(tank, id)); break;
+    case 'family': openRecords(tank, 'tree'); break;
     case 'sound': toggleSound(); break;
     case 'add':
       openAddFish((nf) => {

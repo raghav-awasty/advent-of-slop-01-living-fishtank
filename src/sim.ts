@@ -69,6 +69,8 @@ export interface FishRecord {
   id: number; name: string; gen: number; parents: number[]; born: number; end?: number; fate: Fate;
   job?: string; age?: number; hue: number; hue2: number; sprite?: number; spriteHue?: number; origin?: 'drawing' | 'photo';
   traits?: string[]; obit?: string; stars?: number;
+  /** Enough of the fish to draw its portrait: its genes, what it learned, and whether it ran the place. */
+  g?: Genome; learned?: Partial<Record<ShowId, number>>; wasBoss?: boolean;
 }
 
 export interface Look { sprite: number; hue: number }
@@ -140,7 +142,7 @@ export function hire(tank: Tank, f: Fish): Fish {
   tank.fish.push(f);
   tank.records.push({
     id: f.id, name: f.name, gen: f.gen, parents: f.parents, born: tank.now - f.age * 1000, fate: 'alive',
-    hue: f.g.hue, hue2: f.g.hue2, sprite: f.sprite, spriteHue: f.spriteHue, origin: f.origin,
+    hue: f.g.hue, hue2: f.g.hue2, sprite: f.sprite, spriteHue: f.spriteHue, origin: f.origin, g: { ...f.g },
   });
   // Keep the tree to a size a browser can store: forget the oldest of the departed first.
   while (tank.records.length > 160) {
@@ -439,6 +441,7 @@ export function removeFish(tank: Tank, f: Fish, why: 'death' | 'escape' | 'layof
   const kids = tank.records.filter((r) => r.parents.includes(f.id)).length;
   if (rec) {
     rec.fate = why === 'death' ? 'died' : why === 'escape' ? 'escaped' : 'laid off';
+    rec.g = { ...f.g }; rec.learned = { ...f.learned }; rec.wasBoss = job === managerTitle;
     rec.end = tank.now; rec.job = job; rec.age = f.age; rec.traits = tr; rec.stars = f.review?.stars; rec.name = f.name;
     rec.obit = obituary(tank, f, rec.fate, job, tr, kids);
   }
@@ -662,7 +665,9 @@ export function load(): Tank | null {
     t.partyUntil ??= 0; t.nextParty ??= t.now + HOUR * 1000; t.nextReview ??= t.now; t.famineT ??= 0; t.nextLayoff ??= 0;
     for (const f of t.fish) {
       f.parents ??= []; f.merit ??= 0;
-      if (!t.records.some((r) => r.id === f.id)) t.records.push({ id: f.id, name: f.name, gen: f.gen, parents: f.parents, born: t.now - f.age * 1000, fate: 'alive', hue: f.g.hue, hue2: f.g.hue2, sprite: f.sprite, spriteHue: f.spriteHue, origin: f.origin });
+      const old = t.records.find((r) => r.id === f.id);
+      if (old) old.g ??= { ...f.g };
+      if (!old) t.records.push({ id: f.id, name: f.name, gen: f.gen, parents: f.parents, born: t.now - f.age * 1000, fate: 'alive', hue: f.g.hue, hue2: f.g.hue2, sprite: f.sprite, spriteHue: f.spriteHue, origin: f.origin, g: { ...f.g } });
     }
     for (const f of t.fish) for (const sh of shows) f.learned[sh.id] ??= 0;
     if (t.channel >= shows.length) t.channel = 0;

@@ -1,11 +1,12 @@
 // Obituaries and the family tree of every fish the tank has known.
-import { ageText, type FishRecord, type Tank } from './sim';
+import { ageText, traits, type FishRecord, type Tank } from './sim';
+import { drawPortrait } from './render';
 
 const fateIcon: Record<FishRecord['fate'], string> = { alive: '🐟', died: '🪦', escaped: '🏃', 'laid off': '📦' };
-const NODE_W = 118;
-const NODE_H = 46;
+const NODE_W = 170;
+const NODE_H = 62;
 const GAP_X = 14;
-const ROW_H = 92;
+const ROW_H = 104;
 
 interface Node { r: FishRecord; x: number; y: number }
 
@@ -42,7 +43,7 @@ function layout(records: FishRecord[]): { nodes: Node[]; width: number; height: 
   return { nodes, width, height: 20 + gens.length * ROW_H };
 }
 
-export function openRecords(tank: Tank, start: 'tree' | 'obits' = 'tree', sprites: (id: number) => HTMLImageElement | undefined): void {
+export function openRecords(tank: Tank, start: 'tree' | 'obits' = 'tree'): void {
   const root = document.createElement('div');
   root.className = 'away records';
   const box = document.createElement('div');
@@ -71,7 +72,7 @@ export function openRecords(tank: Tank, start: 'tree' | 'obits' = 'tree', sprite
     tTree.classList.toggle('on', which === 'tree');
     tObit.classList.toggle('on', which === 'obits');
     body.replaceChildren();
-    if (which === 'tree') renderTree(tank, body, sprites);
+    if (which === 'tree') renderTree(tank, body);
     else renderObits(tank, body);
   };
   tTree.addEventListener('click', () => show('tree'));
@@ -103,7 +104,7 @@ function renderObits(tank: Tank, body: HTMLElement): void {
   body.append(list);
 }
 
-function renderTree(tank: Tank, body: HTMLElement, sprites: (id: number) => HTMLImageElement | undefined): void {
+function renderTree(tank: Tank, body: HTMLElement): void {
   const { nodes, width, height } = layout(tank.records);
   const legend = document.createElement('p');
   legend.className = 'legend';
@@ -155,30 +156,31 @@ function renderTree(tank: Tank, body: HTMLElement, sprites: (id: number) => HTML
       ctx.roundRect(n.x, n.y, NODE_W, NODE_H, 10);
       ctx.fill();
       ctx.stroke();
-      // A little portrait: their drawing, or their colours.
-      const img = r.sprite !== undefined ? sprites(r.sprite) : undefined;
-      if (img) {
-        const k = Math.min(30 / img.naturalWidth, 26 / img.naturalHeight);
-        ctx.save();
-        if (r.spriteHue) ctx.filter = `hue-rotate(${Math.round(r.spriteHue)}deg)`;
-        ctx.drawImage(img, n.x + 6 + (30 - img.naturalWidth * k) / 2, n.y + 10 + (26 - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = `hsl(${r.hue} 60% 50%)`;
-        ctx.beginPath(); ctx.ellipse(n.x + 20, n.y + 23, 13, 8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = `hsl(${r.hue2} 65% 45%)`;
-        ctx.beginPath(); ctx.moveTo(n.x + 8, n.y + 23); ctx.lineTo(n.x + 2, n.y + 16); ctx.lineTo(n.x + 2, n.y + 30); ctx.fill();
-      }
+      // A portrait drawn from their genes (or their drawing), at their real relative size.
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(n.x + 4, n.y + 4, 74, NODE_H - 8, 8);
+      ctx.fillStyle = 'rgba(95,199,230,0.25)';
+      ctx.fill();
+      ctx.clip();
+      drawPortrait(ctx, tank, r, tank.fish.find((f) => f.id === r.id), n.x + 41, n.y + NODE_H / 2 + 2, 100);
+      ctx.restore();
       ctx.fillStyle = '#1c1a17';
       ctx.font = 'bold 12px system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(r.name.split(' ')[0]!, n.x + 40, n.y + 20, NODE_W - 46);
+      ctx.fillText(r.name.split(' ')[0]!, n.x + 84, n.y + 18, NODE_W - 88);
       ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(`${fateIcon[r.fate]} gen ${r.gen}`, n.x + 40, n.y + 36, NODE_W - 46);
+      ctx.fillText(`${fateIcon[r.fate]} gen ${r.gen}`, n.x + 84, n.y + 34, NODE_W - 88);
+      const live = tank.fish.find((f) => f.id === r.id);
+      const tr = (live ? traits(live) : r.traits ?? []).filter((x) => x !== 'just a fish');
+      ctx.fillStyle = 'rgba(28,26,23,0.65)';
+      ctx.font = 'italic 10px system-ui, sans-serif';
+      ctx.fillText(tr.slice(0, 2).join(', '), n.x + 84, n.y + 49, NODE_W - 88);
       ctx.globalAlpha = 1;
     }
   };
   draw();
+  setTimeout(draw, 300); // drawn fish pictures may still be loading
 
   canvas.addEventListener('click', (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -195,9 +197,20 @@ function renderTree(tank: Tank, body: HTMLElement, sprites: (id: number) => HTML
     const lines = [
       r.origin ? `Origin: ${r.origin === 'photo' ? 'from a photo' : 'hand-drawn'}.` : parents.length ? `Child of ${parents.join(' and ')}.` : 'Founding member of the tank.',
       kids.length ? `Parent of ${kids.join(', ')}.` : 'No fry (yet).',
+      (live ? traits(live) : r.traits ?? []).length ? `Personality: ${(live ? traits(live) : r.traits ?? []).join(', ')}.` : '',
       live ? `Still swimming, aged ${ageText(live.age)}.${live.review ? ` Last review ${'★'.repeat(live.review.stars)}: "${live.review.text}"` : ''}` : r.obit ?? '',
     ];
     detail.replaceChildren();
+    const big = document.createElement('canvas');
+    big.className = 'portrait';
+    big.width = 220 * dpr;
+    big.height = 120 * dpr;
+    big.style.width = '220px';
+    big.style.height = '120px';
+    const bctx = big.getContext('2d')!;
+    bctx.scale(dpr, dpr);
+    drawPortrait(bctx, tank, r, live, 110, 62, 240);
+    detail.append(big);
     const h = document.createElement('strong');
     h.textContent = `${fateIcon[r.fate]} ${r.name}`;
     detail.append(h);
