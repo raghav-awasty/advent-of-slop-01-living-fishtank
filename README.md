@@ -1,29 +1,39 @@
-# My Advent of AI Slop entry
+# Living fishtank
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+Day 1 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a fishtank that is also a small, badly run office.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+**Live:** https://raghav-awasty.github.io/advent-of-slop-01-living-fishtank/
 
-## Publishing
+- **Every fish is generated** from a little genome (shape, fins, tail, colours, pattern, speed, lifespan) and drawn on a
+  canvas. They get hungry, chase the flakes you drop, grow up, lay eggs, and hatch fry that mix both parents.
+  Eventually they get old and die.
+- **It needs upkeep.** Food runs out, the water gets murky, algae creeps over the glass and the filter wears down. Neglect
+  makes the fish sick.
+- **It keeps living while you are gone.** The tank is saved in your browser, and when you come back it fast-forwards the
+  time you were away (up to four days) and tells you what happened.
+- **It is an office.** The oldest fish becomes the Regional Manager, a pufferfish, and everyone else gets a job title by
+  seniority. Management sends memos to your inbox. Leave them hungry or in dirty water for long enough and they form a
+  union, go on strike with picket signs and stop breeding.
+- **Fish evolve from how you treat them.** Tapping fish startles them and breeds nervous, spiky fry. Leaving the tank
+  alone breeds philosophers who think out loud.
+- **There is a TV.** Fish who watch it learn from the show on: *Drain Runners* (escaping), *Kelp Kitchen with Chef
+  Bubbles* (they eat algae off the glass), *Synergy Hour* (meetings around the manager), *Shark Week (Unrated)* (nerves)
+  and *Lo-fi Bubbles to Swim To* (calm and healthier). Fish who learned to escape slowly work on a plan across your
+  visits. Tighten the lid, or one of them will be gone.
+- A **Tank News** ticker reports it all as tabloid headlines. Day and night follow your own clock.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+Tap a fish to see its file (and tap the glass at it). Tap the water to drop food. In the console, `resetTank()` starts
+over.
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+## Sources
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+Nothing external: the fish, tank, TV shows, names, memos and headlines are all generated or written in this repository.
+The TV shows are original parodies.
 
-## More
+## How it was made
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+Built by Claude Code (agent) running Claude Opus 5.5 (model), in one session from an idea pitched and refined with Raghav.
+Tokens used were not measured exactly for this session.
 
 ```sh
 pnpm install
