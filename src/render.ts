@@ -187,6 +187,9 @@ export function draw(ctx: CanvasRenderingContext2D, tank: Tank, v: View, t: numb
     ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
   }
 
+  // Party: confetti and a banner.
+  if (tank.partyUntil > tank.now) drawParty(ctx, tank, t);
+
   // Speech bubbles on top of everything.
   for (const f of tank.fish) if (f.thoughtT > 0 && f.thought) bubble(ctx, f);
 
@@ -214,6 +217,36 @@ export function draw(ctx: CanvasRenderingContext2D, tank: Tank, v: View, t: numb
   ctx.stroke();
 
   ctx.restore();
+}
+
+const confetti: { x: number; y: number; vy: number; c: string; r: number; s: number }[] = [];
+function drawParty(ctx: CanvasRenderingContext2D, tank: Tank, t: number): void {
+  if (confetti.length < 140 && Math.random() < 0.8) {
+    confetti.push({ x: Math.random() * W, y: SURFACE, vy: 18 + Math.random() * 25, c: `hsl(${Math.random() * 360} 90% 60%)`, r: Math.random() * 6, s: 2 + Math.random() * 3 });
+  }
+  for (const c of [...confetti]) {
+    c.y += c.vy / 60;
+    c.x += Math.sin(c.y / 20 + c.r) * 0.6;
+    if (c.y > FLOOR) { confetti.splice(confetti.indexOf(c), 1); continue; }
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.y / 10 + c.r);
+    ctx.fillStyle = c.c;
+    ctx.fillRect(-c.s, -c.s / 2, c.s * 2, c.s);
+    ctx.restore();
+  }
+  const december = new Date(tank.now).getMonth() === 11;
+  const text = december ? '🎄 HAPPY HOLIDAYS FROM FISH & CO. 🎄' : '🎉 OFFICE PARTY 🎉';
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  const w = ctx.measureText(text).width + 30;
+  ctx.fillStyle = 'rgba(184,35,47,0.92)';
+  const y = SURFACE + 8 + Math.sin(t * 2) * 2;
+  ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y, w, 28, 6); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, W / 2, y + 14);
+  ctx.textBaseline = 'alphabetic';
 }
 
 function mixColor(a: string, b: string, t: number): string {
@@ -419,7 +452,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 const sprites = new Map<number, HTMLImageElement>();
-function spriteImage(tank: Tank, id: number): HTMLImageElement | undefined {
+export function spriteImage(tank: Tank, id: number): HTMLImageElement | undefined {
   let img = sprites.get(id);
   if (!img) {
     const src = tank.sprites[id];
@@ -703,6 +736,12 @@ function accessories(ctx: CanvasRenderingContext2D, f: Fish, L: number, Hh: numb
   const hatY = -Hh * 0.92;
   const hx = drawn ? L * 0.7 : L * 0.25;
   const tx = drawn ? L * 0.5 : L * 0.2;
+  if (f.activity === 'party') {
+    ctx.fillStyle = `hsl(${(f.id * 67) % 360} 85% 55%)`;
+    ctx.beginPath(); ctx.moveTo(hx - L * 0.2, hatY); ctx.lineTo(hx + L * 0.2, hatY); ctx.lineTo(hx + L * 0.05, hatY - L * 0.6); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(hx + L * 0.05, hatY - L * 0.6, L * 0.07, 0, Math.PI * 2); ctx.fill();
+  }
   if (boss) {
     ctx.fillStyle = '#b8232f';
     ctx.beginPath(); ctx.moveTo(tx - L * 0.05, Hh * 0.35); ctx.lineTo(tx + L * 0.05, Hh * 0.95); ctx.lineTo(tx - L * 0.15, Hh * 0.95); ctx.fill();

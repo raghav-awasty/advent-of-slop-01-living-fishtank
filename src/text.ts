@@ -144,3 +144,33 @@ export const tvThoughts: Record<string, readonly string[]> = {
   catch: ['where are they taking them', 'is that... a net', 'why is everyone so quiet', 'change the channel please'],
   cook: ['is that... gerald?', 'why is it sizzling', 'i have so many questions', 'i don\'t like this show', 'what is a "lemon butter"'],
 };
+
+export const obitKnownFor: Record<string, readonly string[]> = {
+  nervous: ['flinching at every tap on the glass', 'an unmatched talent for hiding behind the heater', 'never once relaxing'],
+  philosopher: ['asking what the castle meant', 'long silences near the gravel', 'the question "but is it really water?"'],
+  scheming: ['staring at the lid for hours', 'a diagram nobody else understood', 'big dreams of the carpet'],
+  'into cooking': ['keeping the glass spotless', 'a refined palate for algae'],
+  'very corporate': ['never missing a meeting', 'using "synergy" in a sentence, correctly, once'],
+  jumpy: ['a lifelong fear of sharks, which was reasonable'],
+  chill: ['radiating calm', 'swimming slowly on purpose'],
+  haunted: ['refusing to go near anything net-shaped', 'warning the young about boats'],
+  'existentially worried': ['an unhealthy interest in lemon butter', 'asking where the others went'],
+  default: ['swimming, mostly', 'being a fish, professionally', 'eating flakes with real commitment', 'a beautiful left turn'],
+};
+export const obitClosers = [
+  'In lieu of flowers, the family asks for flakes.',
+  'A moment of silence will be held near the bubbler.',
+  'Their desk will not be cleared, because fish do not have desks.',
+  'Management sends its regrets and a reminder about the new parking policy.',
+  'They swam so the rest of us could swim slightly more.',
+];
+
+export const reviewComments: Record<number, readonly string[]> = {
+  1: ['Swims in circles, but not enough circles.', 'Has been seen eating gravel during core hours.', 'Needs to work on "being present". And "being a fish".'],
+  2: ['Inconsistent bubble output.', 'Meets some expectations, mostly the low ones.', 'Talented, but keeps facing the wall.'],
+  3: ['A solid, forgettable quarter.', 'Fine. Swims. Eats. Fine.', 'Meets expectations. We had low expectations.'],
+  4: ['Strong fin work. Great team player.', 'Consistently attends meetings, often on purpose.', 'Excellent flake-to-output ratio.'],
+  5: ['A role model. Promoted.', 'Exceeds expectations. Exceeds the tank, almost.', 'Rare talent. Swims in BOTH directions.'],
+};
+
+export const partyThoughts = ['🎉', 'woo!', 'is there cake', 'secret santa got me a pebble', 'this is the best party', 'dance with me', 'who invited the snail'];

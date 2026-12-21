@@ -125,3 +125,21 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 .watch-box .screen video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 60vh; object-fit: contain; position: static; opacity: 1; pointer-events: auto; }
 .watch-box .credit { font-size: 0.8rem; opacity: 0.8; }
 .watch-box .credit a { color: #0f3b2d; }
+
+.records { z-index: 10; }
+.records-box { max-width: min(960px, calc(100vw - 2rem)); width: 100%; max-height: calc(100vh - 2rem); display: flex; flex-direction: column; }
+.records .tabs { display: flex; gap: 0.35rem; margin-bottom: 0.5rem; }
+.records .tabs button { border: 1px solid rgba(0,0,0,0.15); border-radius: 999px; padding: 0.35rem 0.75rem; background: #fff; color: #1c1a17; font: inherit; cursor: pointer; }
+.records .tabs button.on { background: #0f3b2d; color: #f6ecd6; }
+.records .tabs .x { margin-left: auto; }
+.records-body { overflow: auto; min-height: 0; }
+.records .legend { margin: 0 0 0.4rem; font-size: 0.8rem; opacity: 0.75; }
+.tree-scroll { overflow: auto; max-height: 55vh; border-radius: 8px; background: #efe5cc; border: 1px solid rgba(0,0,0,0.12); }
+.tree-scroll canvas { display: block; cursor: pointer; }
+.tree-detail { margin-top: 0.5rem; font-size: 0.85rem; min-height: 3.5rem; }
+.tree-detail p { margin: 0.2rem 0 0; }
+.obits { list-style: none; margin: 0; padding: 0; }
+.obits li { padding: 0.6rem 0.2rem; border-bottom: 1px solid rgba(0,0,0,0.1); }
+.obits h3 { margin: 0; font-size: 1rem; }
+.obits time { font-size: 0.75rem; opacity: 0.6; }
+.obits p { margin: 0.25rem 0 0; font-size: 0.88rem; font-family: Georgia, 'Times New Roman', serif; }

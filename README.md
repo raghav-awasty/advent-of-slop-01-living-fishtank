@@ -14,6 +14,13 @@ Day 1 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a fishtank that
 - **It is an office.** The oldest fish becomes the Regional Manager, a pufferfish, and everyone else gets a job title by
   seniority. Management sends memos to your inbox. Leave them hungry or in dirty water for long enough and they form a
   union, go on strike with picket signs and stop breeding.
+- **Office events.** The manager holds performance reviews (one to five stars, with notes) and good reviews move fish
+  up the org chart. When food runs short for long enough, management restructures and the newest hire leaves with a
+  very small cardboard box. When morale is high, and more often in December, there's a party with hats and confetti.
+- **Sound** (press 🔇 Sound to turn it on): the filter hums and rattles when it clogs, bubbles pop, flakes plop, and the
+  TV plays muffled through the water. All of it is synthesized in the browser.
+- **Obituaries and a family tree** (🌳 Family): every fish that ever lived, who their parents and fry were, and how they
+  left: died, escaped, or laid off. Each departure gets an obituary.
 - **Fish evolve from how you treat them.** Tapping fish startles them and breeds nervous, spiky fry. Leaving the tank
   alone breeds philosophers who think out loud.
 - **There is a TV**, playing real, openly licensed footage. Tap it to watch bigger. Fish who watch learn from what's
@@ -28,7 +35,7 @@ Day 1 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a fishtank that
 - A **Tank News** ticker reports it all as tabloid headlines. Day and night follow your own clock.
 
 Tap a fish to see its file (and tap the glass at it). Tap the water to drop food. In the console, `resetTank()` starts
-over.
+over and `party()` throws a party.
 
 ## Sources
 

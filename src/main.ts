@@ -1,9 +1,12 @@
 import './style.css';
 import { openAddFish } from './addfish';
-import { openWatch, tune } from './tv';
-import { draw, fishAt, toTank, viewFor, type View } from './render';
+import { openWatch, tune, tvVideo } from './tv';
+import { partyNow } from './office';
+import { ambience, attachTv, play, soundOn, toggleSound, tvUpClose } from './audio';
+import { openRecords } from './tree';
+import { draw, fishAt, spriteImage, toTank, viewFor, type View } from './render';
 import {
-  FLOOR, MAX_FISH, SURFACE, TV, W, addCustomFish, adult, ageText, catchUp, changeWater, feed, jobOf, load, manager, newFilter, newTank,
+  FLOOR, MAX_FISH, sfx, SURFACE, TV, W, addCustomFish, adult, ageText, catchUp, changeWater, feed, jobOf, load, manager, newFilter, newTank,
   noEvents, restock, save, scrub, shows, stats, step, tap, tightenLid, traits, type Events, type Fish,
   type Tank,
 } from './sim';
@@ -26,13 +29,15 @@ app.innerHTML = `
     <div class="tools" id="tools">
       <button data-act="add" class="add">➕ Add a fish</button>
       <button data-act="feed" title="Drop flakes. You can also tap the water anywhere.">🍤 Feed</button>
-      <button data-act="water" title="Swap out the murky water">💧 Change water</button>
-      <button data-act="scrub" title="Scrub algae off the glass">🧽 Scrub glass</button>
-      <button data-act="filter" title="Put in a fresh filter">🌀 New filter</button>
-      <button data-act="lid" title="Tighten the lid">🔒 Tighten lid</button>
+      <button data-act="water" title="Swap out the murky water">💧 Water</button>
+      <button data-act="scrub" title="Scrub algae off the glass">🧽 Scrub</button>
+      <button data-act="filter" title="Put in a fresh filter">🌀 Filter</button>
+      <button data-act="lid" title="Tighten the lid">🔒 Lid</button>
       <button data-act="channel" id="channel" title="Change the channel">📺</button>
       <button data-act="tv" id="tv" title="Turn the TV on or off">⏻</button>
       <button data-act="inbox" id="inbox-btn">📬 Inbox</button>
+      <button data-act="family">🌳 Family</button>
+      <button data-act="sound" id="sound">🔇 Sound</button>
       <button data-act="restock" id="restock" hidden>🛍️ Buy 4 fish</button>
     </div>
     <div class="ticker"><span class="tag">TANK NEWS</span><div class="track"><span id="news"></span></div></div>
@@ -74,7 +79,9 @@ function welcomeBack(seconds: number, ev: Events): void {
   // Fold "X learned Y" lines together so one show doesn't fill the list.
   const folded: string[] = [];
   const learnedBy = new Map<string, string[]>();
+  let reviews = 0;
   for (const l of ev.log) {
+    if (/ performance review\.$/.test(l)) { reviews++; continue; }
     const m = /^(.*) learned (.*)\.$/.exec(l);
     if (!m) { folded.push(l); continue; }
     const key = m[2]!;
@@ -88,6 +95,7 @@ function welcomeBack(seconds: number, ev: Events): void {
     const name = who[0]!.split(' ')[0];
     return who.length === 1 ? `${who[0]} learned ${key}.` : `${name} and ${who.length - 1} ${who.length === 2 ? 'other' : 'others'} learned ${key}.`;
   }).slice(-8);
+  if (reviews) lines.push(`Management held ${reviews} performance review${reviews === 1 ? '' : 's'}.`);
   const box = $('#away-box');
   box.replaceChildren();
   const h = document.createElement('h2');
@@ -117,6 +125,7 @@ function welcomeBack(seconds: number, ev: Events): void {
 
 function resume(): void {
   const r = catchUp(tank, Date.now());
+  sfx.length = 0;
   welcomeBack(r.seconds, r.ev);
   save(tank);
 }
@@ -142,6 +151,8 @@ $('#tools').addEventListener('click', (e) => {
     case 'tv': tank.tvOn = !tank.tvOn; break;
     case 'inbox': toggleInbox(); break;
     case 'restock': restock(tank); break;
+    case 'family': openRecords(tank, 'tree', (id) => spriteImage(tank, id)); break;
+    case 'sound': toggleSound(); break;
     case 'add':
       openAddFish((nf) => {
         if (tank.fish.length >= MAX_FISH) return false;
@@ -167,7 +178,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (p.x < 0 || p.x > W || p.y < 0 || p.y > FLOOR + 20) { selected = undefined; ui(); return; }
   if (p.x >= TV.x && p.x <= TV.x + TV.w && p.y >= TV.y && p.y <= TV.y + TV.h) {
     if (!tank.tvOn) { tank.tvOn = true; ui(); }
-    openWatch(shows[tank.channel]!, ui);
+    openWatch(shows[tank.channel]!, () => { tvUpClose(false); ui(); }, () => tvUpClose(true));
     return;
   }
   const f = fishAt(tank, p.x, p.y);
@@ -238,6 +249,7 @@ function ui(): void {
   $('#inbox-btn').textContent = unread ? `📬 Inbox (${unread})` : '📭 Inbox';
   $('#inbox-btn').classList.toggle('ping', unread > 0);
   $('#restock').hidden = tank.fish.length >= 3;
+  $('#sound').textContent = soundOn() ? '🔊 Sound' : '🔇 Sound';
   if (!$('#inbox').hidden) { renderMemos(); for (const m of tank.memos) m.read = true; }
 
   const text = tank.news.slice(0, 6).join('   ✦   ');
@@ -259,6 +271,7 @@ function ui(): void {
       ['Nerves', `${Math.round(f.g.nervous * 100)}%`],
       ['Deep thoughts', `${Math.round(f.g.philosophy * 100)}%`],
       ['Personality', traits(f).join(', ')],
+      ['Last review', f.review ? `${'★'.repeat(f.review.stars)}${'☆'.repeat(5 - f.review.stars)} "${f.review.text}"` : 'not reviewed yet'],
       ['TV learning', learned.join(' · ') || 'none yet'],
     ];
     const h = document.createElement('h2');
@@ -290,10 +303,13 @@ function frame(now: number): void {
   saveT += dt;
   if (uiT > 0.3) { uiT = 0; ui(); }
   if (saveT > 5) { saveT = 0; save(tank); }
+  ambience(tank, dt);
+  play(sfx);
   draw(ctx, tank, view, now / 1000, selected);
   requestAnimationFrame(frame);
 }
 
+attachTv(tvVideo());
 resize();
 ui();
 resize();
@@ -304,4 +320,5 @@ Object.assign(window, {
   tank: () => tank,
   resetTank: () => { tank = newTank(Date.now()); save(tank); ui(); },
   boss: () => manager(tank)?.name,
+  party: () => partyNow(tank),
 });

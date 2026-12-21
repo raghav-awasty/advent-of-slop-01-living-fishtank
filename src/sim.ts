@@ -1,6 +1,6 @@
 // The tank: its fish, its upkeep and its office politics. No drawing here.
 import {
-  fishName, headlines, jobLadder, managerTitle, memoBodies, memoSubjects, pick, thoughts, tvThoughts,
+  partyThoughts, obitClosers, obitKnownFor, fishName, headlines, jobLadder, managerTitle, memoBodies, memoSubjects, pick, thoughts, tvThoughts,
 } from './text';
 
 export const W = 1000; // tank units; the renderer scales them to the window
@@ -53,15 +53,26 @@ export interface Fish {
   x: number; y: number; vx: number; vy: number; tx: number; ty: number; face: number;
   age: number; hunger: number; health: number; cooldown: number;
   learned: Record<ShowId, number>;
-  activity: 'swim' | 'tv' | 'eat' | 'meeting' | 'strike' | 'plan' | 'scrub' | 'escape';
+  activity: 'swim' | 'tv' | 'eat' | 'meeting' | 'strike' | 'plan' | 'scrub' | 'escape' | 'party';
   activityT: number; thought: string; thoughtT: number; startle: number;
   escapeT: number; wiggle: number;
   /** A drawn or photographed look, by id in tank.sprites, and a hue shift for its descendants. */
   sprite?: number; spriteHue?: number; origin?: 'drawing' | 'photo';
+  parents: number[];
+  merit: number; // from performance reviews; it moves you up the org chart
+  review?: { stars: number; text: string; at: number };
+}
+
+export type Fate = 'alive' | 'died' | 'escaped' | 'laid off';
+/** One line of the family tree, kept after the fish is gone. */
+export interface FishRecord {
+  id: number; name: string; gen: number; parents: number[]; born: number; end?: number; fate: Fate;
+  job?: string; age?: number; hue: number; hue2: number; sprite?: number; spriteHue?: number; origin?: 'drawing' | 'photo';
+  traits?: string[]; obit?: string; stars?: number;
 }
 
 export interface Look { sprite: number; hue: number }
-export interface Egg { x: number; y: number; t: number; a: Genome; b: Genome; gen: number; parent: string; looks?: Look[] }
+export interface Egg { x: number; y: number; t: number; a: Genome; b: Genome; gen: number; parent: string; looks?: Look[]; parents?: number[] }
 export interface Flake { x: number; y: number; vy: number; drift: number; age: number }
 export interface Memo { id: number; at: number; from: string; subject: string; body: string; read: boolean }
 
@@ -79,6 +90,8 @@ export interface Tank {
   memoCooldown: Record<string, number>;
   created: number;
   sprites: Record<number, string>; // data URLs of drawn and photographed fish
+  records: FishRecord[];
+  partyUntil: number; nextParty: number; nextReview: number; famineT: number; nextLayoff: number;
 }
 
 export interface Events { log: string[]; births: number; deaths: string[]; escapes: string[] }
@@ -112,8 +125,9 @@ function mix(a: Genome, b: Genome, tank: Tank): Genome {
   };
 }
 
-function newFish(tank: Tank, g: Genome, x: number, y: number, gen: number, age = 0): Fish {
+function newFish(tank: Tank, g: Genome, x: number, y: number, gen: number, age = 0, parents: number[] = []): Fish {
   return {
+    parents, merit: 0,
     id: tank.nextId++, name: fishName(rnd), g, gen, x, y, vx: 0, vy: 0, tx: x, ty: y, face: 1,
     age, hunger: 0.2, health: 1, cooldown: 5 * 60,
     learned: { escape: 0, kelp: 0, synergy: 0, shark: 0, lofi: 0, catch: 0, cook: 0 },
@@ -121,14 +135,37 @@ function newFish(tank: Tank, g: Genome, x: number, y: number, gen: number, age =
   };
 }
 
+/** Put a fish on the payroll and in the family tree. */
+export function hire(tank: Tank, f: Fish): Fish {
+  tank.fish.push(f);
+  tank.records.push({
+    id: f.id, name: f.name, gen: f.gen, parents: f.parents, born: tank.now - f.age * 1000, fate: 'alive',
+    hue: f.g.hue, hue2: f.g.hue2, sprite: f.sprite, spriteHue: f.spriteHue, origin: f.origin,
+  });
+  // Keep the tree to a size a browser can store: forget the oldest of the departed first.
+  while (tank.records.length > 160) {
+    const i = tank.records.findIndex((r) => r.fate !== 'alive');
+    if (i < 0) break;
+    tank.records.splice(i, 1);
+  }
+  return f;
+}
+export function recordOf(tank: Tank, id: number): FishRecord | undefined { return tank.records.find((r) => r.id === id); }
+
+/** Sounds the page should play; the simulation only queues their names. */
+export const sfx: string[] = [];
+/** Extra rules that run every step (office events live in office.ts). */
+export const stepHooks: ((tank: Tank, dt: number, live: boolean, ev: Events) => void)[] = [];
+
 export function newTank(now: number): Tank {
   const tank: Tank = {
     version: 2, now, fish: [], eggs: [], food: [], dirt: 0.08, filter: 1, algae: 0.05, lid: 1,
     tvOn: true, channel: 0, plan: 0, tapStress: 0, lastCare: now, strikeT: 0, striking: false,
     memos: [], news: [], nextId: 1, born: 0, died: 0, escaped: 0, memoCooldown: {}, created: now, sprites: {},
+    records: [], partyUntil: 0, nextParty: now + 45 * 60 * 1000, nextReview: now + 20 * 60 * 1000, famineT: 0, nextLayoff: 0,
   };
   for (let i = 0; i < 6; i++) {
-    tank.fish.push(newFish(tank, randomGenome(), 150 + rnd() * 700, 120 + rnd() * 300, 1, ADULT_AGE + rnd() * 3 * HOUR));
+    hire(tank, newFish(tank, randomGenome(), 150 + rnd() * 700, 120 + rnd() * 300, 1, ADULT_AGE + rnd() * 3 * HOUR));
   }
   memo(tank, 'happy', 'Welcome aboard! You are now responsible for this tank. Please keep us fed, clean and away from the TV during work hours. (We will watch the TV.)', 'Welcome to the team');
   news(tank, 'NEW TANK OPENS. RESIDENTS "CAUTIOUSLY OPTIMISTIC"');
@@ -145,7 +182,9 @@ export function manager(tank: Tank): Fish | undefined {
 export function jobOf(tank: Tank, f: Fish): string {
   if (manager(tank) === f) return managerTitle;
   if (!adult(f)) return jobLadder[0]!;
-  const ranked = tank.fish.filter((o) => adult(o) && o !== manager(tank)).sort((a, b) => a.age - b.age);
+  const boss = manager(tank);
+  const rank = (o: Fish) => o.age + (o.merit ?? 0) * 2 * HOUR;
+  const ranked = tank.fish.filter((o) => adult(o) && o !== boss).sort((a, b) => rank(a) - rank(b));
   const i = ranked.indexOf(f);
   const rung = 1 + Math.floor((i / Math.max(1, ranked.length)) * (jobLadder.length - 1));
   return jobLadder[Math.min(jobLadder.length - 1, rung)]!;
@@ -180,6 +219,7 @@ export function memo(tank: Tank, kind: keyof typeof memoSubjects, body?: string,
     body: fill(body ?? pick(memoBodies[kind as keyof typeof memoBodies]), vars), read: false,
   });
   tank.memos.length = Math.min(tank.memos.length, 30);
+  sfx.push('memo');
   return true;
 }
 
@@ -200,11 +240,15 @@ function cared(tank: Tank): void { tank.lastCare = tank.now; }
 export function feed(tank: Tank, x?: number): void {
   const cx = x ?? 200 + rnd() * 600;
   for (let i = 0; i < 6; i++) tank.food.push({ x: cx + (rnd() - 0.5) * 60, y: SURFACE + rnd() * 10, vy: 12 + rnd() * 10, drift: rnd() * 6, age: 0 });
+  sfx.push('feed');
   cared(tank);
 }
-export function changeWater(tank: Tank): void { tank.dirt = Math.max(0, tank.dirt - 0.7); cared(tank); }
-export function scrub(tank: Tank): void { tank.algae = Math.max(0, tank.algae - 0.8); cared(tank); }
-export function newFilter(tank: Tank): void { tank.filter = 1; cared(tank); }
+export function changeWater(tank: Tank): void {
+  sfx.push('pour'); tank.dirt = Math.max(0, tank.dirt - 0.7); cared(tank); }
+export function scrub(tank: Tank): void {
+  sfx.push('scrub'); tank.algae = Math.max(0, tank.algae - 0.8); cared(tank); }
+export function newFilter(tank: Tank): void {
+  sfx.push('filter'); tank.filter = 1; cared(tank); }
 export function tightenLid(tank: Tank): void {
   tank.lid = 1;
   tank.plan = Math.max(0, tank.plan - 0.35);
@@ -212,7 +256,7 @@ export function tightenLid(tank: Tank): void {
 }
 export function restock(tank: Tank): void {
   for (let i = 0; i < 4 && tank.fish.length < MAX_FISH; i++) {
-    tank.fish.push(newFish(tank, randomGenome(), 150 + rnd() * 700, SURFACE + 40, 1, ADULT_AGE + rnd() * HOUR));
+    hire(tank, newFish(tank, randomGenome(), 150 + rnd() * 700, SURFACE + 40, 1, ADULT_AGE + rnd() * HOUR));
   }
   memo(tank, 'births', 'Four new hires arrived from the pet shop in a plastic bag. They seem disoriented but keen.', 'New hires from the pet shop');
   news(tank, 'FOUR NEW RESIDENTS ARRIVE IN BAG. "THE BAG WAS NICE," SAYS ONE');
@@ -231,7 +275,7 @@ export function addCustomFish(tank: Tank, dataUrl: string, name: string, origin:
   f.origin = origin;
   if (name.trim()) f.name = name.trim().slice(0, 40);
   f.hunger = 0.3;
-  tank.fish.push(f);
+  hire(tank, f);
   memo(tank, 'births', `Please welcome ${f.name}, who joins us ${origin === 'photo' ? 'straight from a photograph' : 'hand-drawn by you'}. They report to me. Everyone reports to me.`, `New hire: ${f.name}`);
   news(tank, origin === 'photo' ? '{name} STEPS OUT OF PHOTO AND INTO TANK' : 'HAND-DRAWN FISH {name} JOINS STAFF, "LOOKS GREAT," SAYS ARTIST', { name: f.name });
   cared(tank);
@@ -242,11 +286,13 @@ export function addCustomFish(tank: Tank, dataUrl: string, name: string, origin:
 export function pruneSprites(tank: Tank): void {
   const used = new Set<number>();
   for (const f of tank.fish) if (f.sprite !== undefined) used.add(f.sprite);
+  for (const r of tank.records) if (r.sprite !== undefined) used.add(r.sprite);
   for (const e of tank.eggs) for (const l of e.looks ?? []) used.add(l.sprite);
   for (const k of Object.keys(tank.sprites)) if (!used.has(Number(k))) delete tank.sprites[Number(k)];
 }
 
 export function tap(tank: Tank, f: Fish): void {
+  sfx.push('tap');
   tank.tapStress = clamp(tank.tapStress + 0.12);
   for (const o of tank.fish) {
     const d = Math.hypot(o.x - f.x, o.y - f.y);
@@ -322,7 +368,7 @@ export function step(tank: Tank, dt: number, live: boolean, ev: Events): void {
   const schemers = tank.fish.filter((f) => f.learned.escape >= 1 && adult(f));
   if (schemers.length > 0) {
     const before = tank.plan;
-    tank.plan = clamp(tank.plan + dt * Math.min(3, schemers.length) * (1.3 - tank.lid) / (12 * HOUR));
+    tank.plan = clamp(tank.plan + dt * Math.min(2, schemers.length) * (1.3 - tank.lid) / (16 * HOUR));
     for (const mark of [0.25, 0.5, 0.75]) {
       if (before < mark && tank.plan >= mark) {
         news(tank, pick(headlines.plan));
@@ -346,11 +392,12 @@ export function step(tank: Tank, dt: number, live: boolean, ev: Events): void {
       const count = 1 + Math.floor(rnd() * 3);
       const names: string[] = [];
       for (let i = 0; i < count && tank.fish.length < MAX_FISH; i++) {
-        const fry = newFish(tank, mix(e.a, e.b, tank), e.x + (rnd() - 0.5) * 30, e.y - 10, e.gen);
+        const fry = newFish(tank, mix(e.a, e.b, tank), e.x + (rnd() - 0.5) * 30, e.y - 10, e.gen, 0, e.parents ?? []);
         // A drawn parent passes its look on, recoloured a little, to about half the brood.
         const look = e.looks && e.looks.length > 0 && rnd() < 0.6 ? pick(e.looks) : undefined;
         if (look && tank.sprites[look.sprite]) { fry.sprite = look.sprite; fry.spriteHue = look.hue + (rnd() - 0.5) * 70; }
-        tank.fish.push(fry);
+        hire(tank, fry);
+        sfx.push('hatch');
         names.push(fry.name.split(' ')[0]!);
         tank.born++;
         ev.births++;
@@ -374,27 +421,50 @@ export function step(tank: Tank, dt: number, live: boolean, ev: Events): void {
     if (fl.age > 15 * 60) { tank.food.splice(tank.food.indexOf(fl), 1); tank.dirt = clamp(tank.dirt + 0.01); }
   }
 
+  for (const hook of stepHooks) hook(tank, dt, live, ev);
   if (rnd() < dt / 90) news(tank, pick(headlines.general));
 }
 
-function removeFish(tank: Tank, f: Fish, why: 'death' | 'escape', ev: Events): void {
+export function removeFish(tank: Tank, f: Fish, why: 'death' | 'escape' | 'layoff', ev: Events): void {
   const i = tank.fish.indexOf(f);
   if (i < 0) return;
   const job = jobOf(tank, f);
+  const tr = traits(f);
   tank.fish.splice(i, 1);
+  const rec = recordOf(tank, f.id);
+  const kids = tank.records.filter((r) => r.parents.includes(f.id)).length;
+  if (rec) {
+    rec.fate = why === 'death' ? 'died' : why === 'escape' ? 'escaped' : 'laid off';
+    rec.end = tank.now; rec.job = job; rec.age = f.age; rec.traits = tr; rec.stars = f.review?.stars; rec.name = f.name;
+    rec.obit = obituary(tank, f, rec.fate, job, tr, kids);
+  }
+  sfx.push(why === 'death' ? 'death' : why === 'escape' ? 'splash' : 'box');
   if (why === 'death') {
     tank.died++;
     ev.deaths.push(f.name);
     memo(tank, 'death', undefined, undefined, { name: f.name, job }, 0);
     news(tank, pick(headlines.death), { name: f.name, job, age: ageText(f.age) });
     ev.log.push(`${f.name} (${job}) died at ${ageText(f.age)}.`);
-  } else {
+  } else if (why === 'escape') {
     tank.escaped++;
     ev.escapes.push(f.name);
     memo(tank, 'escape', undefined, undefined, { name: f.name, show: showById('escape').title }, 0);
     news(tank, pick(headlines.escape), { name: f.name });
     ev.log.push(`${f.name} escaped over the rim of the tank.`);
+  } else {
+    ev.log.push(`${f.name} (${job}) was laid off.`);
   }
+}
+
+function obituary(tank: Tank, f: Fish, fate: Fate, job: string, tr: string[], kids: number): string {
+  const known = pick(obitKnownFor[tr.find((t) => t in obitKnownFor) ?? 'default'] ?? obitKnownFor.default!);
+  const how = fate === 'died'
+    ? f.health <= 0 ? (f.hunger > 0.7 ? 'of hunger, waiting by the surface for a flake that never came' : 'after a long struggle with the water quality') : 'peacefully of old age'
+    : fate === 'escaped' ? 'over the rim of the tank, in pursuit of the carpet' : 'in a round of restructuring, carrying a very small cardboard box';
+  const family = kids === 0 ? 'They leave no fry, only memories and a slightly worn patch of gravel.' : `They are survived by ${kids} ${kids === 1 ? 'child' : 'children'}.`;
+  const review = f.review ? ` Their last performance review: ${'★'.repeat(f.review.stars)}${'☆'.repeat(5 - f.review.stars)}.` : '';
+  const verb = fate === 'died' ? 'died' : fate === 'escaped' ? 'left us' : 'left the company';
+  return `${f.name}, ${job}, ${verb} ${how}, aged ${ageText(f.age)} (generation ${f.gen}). Known for ${known}.${review} ${family} ${pick(obitClosers)}`;
 }
 
 function lifeOf(tank: Tank, f: Fish, dt: number, live: boolean, ev: Events): void {
@@ -432,7 +502,7 @@ function lifeOf(tank: Tank, f: Fish, dt: number, live: boolean, ev: Events): voi
     if (mate) {
       f.cooldown = 25 * 60 + rnd() * 20 * 60;
       mate.cooldown = 25 * 60 + rnd() * 20 * 60;
-      tank.eggs.push({ x: (f.x + mate.x) / 2, y: FLOOR - 6, t: HATCH_TIME, a: f.g, b: mate.g, gen: Math.max(f.gen, mate.gen) + 1, parent: f.name.split(' ')[0]!,
+      tank.eggs.push({ x: (f.x + mate.x) / 2, y: FLOOR - 6, t: HATCH_TIME, a: f.g, b: mate.g, gen: Math.max(f.gen, mate.gen) + 1, parent: f.name.split(' ')[0]!, parents: [f.id, mate.id],
         looks: [f, mate].filter((p) => p.sprite !== undefined).map((p) => ({ sprite: p.sprite!, hue: p.spriteHue ?? 0 })) });
     }
   }
@@ -465,6 +535,12 @@ function newTarget(tank: Tank, f: Fish): void {
     f.activity = 'strike';
     f.tx = 80 + rnd() * 220; f.ty = SURFACE + 60 + rnd() * 120;
     f.activityT = 8;
+    return;
+  }
+  if (tank.partyUntil > tank.now) {
+    f.activity = 'party';
+    f.tx = W / 2 + (rnd() - 0.5) * 360; f.ty = SURFACE + 90 + rnd() * 220;
+    f.activityT = 2 + rnd() * 2;
     return;
   }
   if (tank.tvOn && r < 0.22 + (f.learned.synergy > 0 ? 0 : 0.05)) {
@@ -548,6 +624,7 @@ function move(tank: Tank, f: Fish, dt: number, ev: Events): void {
   if (f.thoughtT <= -4 && rnd() < dt / 6) {
     const stF = stats(tank);
     if (f.activity === 'strike') say(f, thoughts.strike);
+    else if (f.activity === 'party') say(f, partyThoughts, 3);
     else if (boss && rnd() < 0.6) say(f, thoughts.manager);
     else if (f.activity === 'meeting') say(f, thoughts.meeting);
     else if (f.activity === 'tv' && d < 60) say(f, rnd() < 0.75 ? tvThoughts[shows[tank.channel]!.id] ?? thoughts.tv : thoughts.tv);
@@ -576,6 +653,12 @@ export function load(): Tank | null {
     const t = JSON.parse(raw) as Tank;
     if (t.version !== 2 || !Array.isArray(t.fish)) return null;
     t.sprites ??= {};
+    t.records ??= [];
+    t.partyUntil ??= 0; t.nextParty ??= t.now + HOUR * 1000; t.nextReview ??= t.now; t.famineT ??= 0; t.nextLayoff ??= 0;
+    for (const f of t.fish) {
+      f.parents ??= []; f.merit ??= 0;
+      if (!t.records.some((r) => r.id === f.id)) t.records.push({ id: f.id, name: f.name, gen: f.gen, parents: f.parents, born: t.now - f.age * 1000, fate: 'alive', hue: f.g.hue, hue2: f.g.hue2, sprite: f.sprite, spriteHue: f.spriteHue, origin: f.origin });
+    }
     for (const f of t.fish) for (const sh of shows) f.learned[sh.id] ??= 0;
     if (t.channel >= shows.length) t.channel = 0;
     return t;

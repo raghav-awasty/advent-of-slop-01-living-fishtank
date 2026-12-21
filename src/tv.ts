@@ -51,7 +51,8 @@ export function creditText(show: Show): string {
 }
 
 /** A bigger view of the TV, with the clip's credit. */
-export function openWatch(show: Show, onClose: () => void): void {
+export function openWatch(show: Show, onClose: () => void, onOpen: () => void = () => {}): void {
+  onOpen();
   const root = document.createElement('div');
   root.className = 'away watch';
   const box = document.createElement('div');
