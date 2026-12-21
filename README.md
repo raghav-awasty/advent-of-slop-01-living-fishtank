@@ -4,8 +4,8 @@ Day 1 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a fishtank that
 
 **Live:** https://raghav-awasty.github.io/advent-of-slop-01-living-fishtank/
 
-- **Every fish is generated** from a little genome (shape, fins, tail, colours, pattern, speed, lifespan) and drawn on a
-  canvas. They get hungry, chase the flakes you drop, grow up, lay eggs, and hatch fry that mix both parents.
+- **Every fish is generated** from a little genome (shape, fins, tail, colours, markings, speed, lifespan) and drawn on a
+  canvas with countershading, scales, rayed see-through fins and a paddling pectoral fin. They get hungry, chase the flakes you drop, grow up, lay eggs, and hatch fry that mix both parents.
   Eventually they get old and die.
 - **It needs upkeep.** Food runs out, the water gets murky, algae creeps over the glass and the filter wears down. Neglect
   makes the fish sick.
@@ -20,6 +20,9 @@ Day 1 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a fishtank that
   Bubbles* (they eat algae off the glass), *Synergy Hour* (meetings around the manager), *Shark Week (Unrated)* (nerves)
   and *Lo-fi Bubbles to Swim To* (calm and healthier). Fish who learned to escape slowly work on a plan across your
   visits. Tighten the lid, or one of them will be gone.
+- **Add your own fish.** Draw one, or take a photo of one (a toy, a sticker, a drawing on paper) and the page cuts it
+  out from a plain background, with an eraser for touch-ups. It swims with a wave through its body, and its fry can
+  inherit its look in new colours.
 - A **Tank News** ticker reports it all as tabloid headlines. Day and night follow your own clock.
 
 Tap a fish to see its file (and tap the glass at it). Tap the water to drop food. In the console, `resetTank()` starts
@@ -28,6 +31,7 @@ over.
 ## Sources
 
 Nothing external: the fish, tank, TV shows, names, memos and headlines are all generated or written in this repository.
+Photos and drawings you add stay in your own browser.
 The TV shows are original parodies.
 
 ## How it was made

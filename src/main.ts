@@ -1,7 +1,8 @@
 import './style.css';
+import { openAddFish } from './addfish';
 import { draw, fishAt, toTank, viewFor, type View } from './render';
 import {
-  FLOOR, SURFACE, W, adult, ageText, catchUp, changeWater, feed, jobOf, load, manager, newFilter, newTank,
+  FLOOR, MAX_FISH, SURFACE, W, addCustomFish, adult, ageText, catchUp, changeWater, feed, jobOf, load, manager, newFilter, newTank,
   noEvents, restock, save, scrub, shows, stats, step, tap, tightenLid, traits, type Events, type Fish,
   type Tank,
 } from './sim';
@@ -22,6 +23,7 @@ app.innerHTML = `
   </aside>
   <footer class="dock">
     <div class="tools" id="tools">
+      <button data-act="add" class="add">➕ Add a fish</button>
       <button data-act="feed" title="Drop flakes. You can also tap the water anywhere.">🍤 Feed</button>
       <button data-act="water" title="Swap out the murky water">💧 Change water</button>
       <button data-act="scrub" title="Scrub algae off the glass">🧽 Scrub glass</button>
@@ -139,6 +141,20 @@ $('#tools').addEventListener('click', (e) => {
     case 'tv': tank.tvOn = !tank.tvOn; break;
     case 'inbox': toggleInbox(); break;
     case 'restock': restock(tank); break;
+    case 'add':
+      openAddFish((nf) => {
+        if (tank.fish.length >= MAX_FISH) return false;
+        const f = addCustomFish(tank, nf.dataUrl, nf.name, nf.origin, nf.aspect);
+        if (!save(tank)) {
+          tank.fish.splice(tank.fish.indexOf(f), 1);
+          delete tank.sprites[f.sprite!];
+          return false;
+        }
+        selected = f;
+        ui();
+        return true;
+      });
+      break;
   }
   save(tank);
   ui();
@@ -229,6 +245,7 @@ function ui(): void {
     card.replaceChildren();
     const rows: [string, string][] = [
       ['Job', jobOf(tank, f)],
+      ...(f.origin ? [['Origin', f.origin === 'photo' ? 'from a photo' : 'hand-drawn'] as [string, string]] : f.sprite !== undefined ? [['Origin', 'takes after a drawn parent'] as [string, string]] : []),
       ['Age', `${ageText(f.age)}${adult(f) ? '' : ' (fry)'} · generation ${f.gen}`],
       ['Hunger', `${Math.round(f.hunger * 100)}%`],
       ['Health', `${Math.round(f.health * 100)}%`],

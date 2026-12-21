@@ -13,7 +13,7 @@ const HOUR = 3600;
 const DAY = 24 * HOUR;
 const ADULT_AGE = 10 * 60;
 const HATCH_TIME = 2 * 60;
-const MAX_FISH = 22;
+export const MAX_FISH = 22;
 
 export type ShowId = 'escape' | 'kelp' | 'synergy' | 'shark' | 'lofi';
 export interface Show { id: ShowId; title: string; teaches: string; trait: string; colors: [string, string] }
@@ -42,9 +42,12 @@ export interface Fish {
   activity: 'swim' | 'tv' | 'eat' | 'meeting' | 'strike' | 'plan' | 'scrub' | 'escape';
   activityT: number; thought: string; thoughtT: number; startle: number;
   escapeT: number; wiggle: number;
+  /** A drawn or photographed look, by id in tank.sprites, and a hue shift for its descendants. */
+  sprite?: number; spriteHue?: number; origin?: 'drawing' | 'photo';
 }
 
-export interface Egg { x: number; y: number; t: number; a: Genome; b: Genome; gen: number; parent: string }
+export interface Look { sprite: number; hue: number }
+export interface Egg { x: number; y: number; t: number; a: Genome; b: Genome; gen: number; parent: string; looks?: Look[] }
 export interface Flake { x: number; y: number; vy: number; drift: number; age: number }
 export interface Memo { id: number; at: number; from: string; subject: string; body: string; read: boolean }
 
@@ -61,6 +64,7 @@ export interface Tank {
   nextId: number; born: number; died: number; escaped: number;
   memoCooldown: Record<string, number>;
   created: number;
+  sprites: Record<number, string>; // data URLs of drawn and photographed fish
 }
 
 export interface Events { log: string[]; births: number; deaths: string[]; escapes: string[] }
@@ -107,7 +111,7 @@ export function newTank(now: number): Tank {
   const tank: Tank = {
     version: 2, now, fish: [], eggs: [], food: [], dirt: 0.08, filter: 1, algae: 0.05, lid: 1,
     tvOn: true, channel: 0, plan: 0, tapStress: 0, lastCare: now, strikeT: 0, striking: false,
-    memos: [], news: [], nextId: 1, born: 0, died: 0, escaped: 0, memoCooldown: {}, created: now,
+    memos: [], news: [], nextId: 1, born: 0, died: 0, escaped: 0, memoCooldown: {}, created: now, sprites: {},
   };
   for (let i = 0; i < 6; i++) {
     tank.fish.push(newFish(tank, randomGenome(), 150 + rnd() * 700, 120 + rnd() * 300, 1, ADULT_AGE + rnd() * 3 * HOUR));
@@ -199,6 +203,33 @@ export function restock(tank: Tank): void {
   memo(tank, 'births', 'Four new hires arrived from the pet shop in a plastic bag. They seem disoriented but keen.', 'New hires from the pet shop');
   news(tank, 'FOUR NEW RESIDENTS ARRIVE IN BAG. "THE BAG WAS NICE," SAYS ONE');
   cared(tank);
+}
+
+/** Put a fish someone drew or photographed into the tank. */
+export function addCustomFish(tank: Tank, dataUrl: string, name: string, origin: 'drawing' | 'photo', aspect: number): Fish {
+  const id = tank.nextId++;
+  tank.sprites[id] = dataUrl;
+  const g = randomGenome();
+  g.len = clamp(0.85 + (aspect - 1.6) * 0.1, 0.8, 1.25);
+  const f = newFish(tank, g, W / 2 + (rnd() - 0.5) * 200, SURFACE + 30, 1, ADULT_AGE + 60);
+  f.sprite = id;
+  f.spriteHue = 0;
+  f.origin = origin;
+  if (name.trim()) f.name = name.trim().slice(0, 40);
+  f.hunger = 0.3;
+  tank.fish.push(f);
+  memo(tank, 'births', `Please welcome ${f.name}, who joins us ${origin === 'photo' ? 'straight from a photograph' : 'hand-drawn by you'}. They report to me. Everyone reports to me.`, `New hire: ${f.name}`);
+  news(tank, origin === 'photo' ? '{name} STEPS OUT OF PHOTO AND INTO TANK' : 'HAND-DRAWN FISH {name} JOINS STAFF, "LOOKS GREAT," SAYS ARTIST', { name: f.name });
+  cared(tank);
+  return f;
+}
+
+/** Forget pictures no fish or egg uses any more, so saves stay small. */
+export function pruneSprites(tank: Tank): void {
+  const used = new Set<number>();
+  for (const f of tank.fish) if (f.sprite !== undefined) used.add(f.sprite);
+  for (const e of tank.eggs) for (const l of e.looks ?? []) used.add(l.sprite);
+  for (const k of Object.keys(tank.sprites)) if (!used.has(Number(k))) delete tank.sprites[Number(k)];
 }
 
 export function tap(tank: Tank, f: Fish): void {
@@ -302,6 +333,9 @@ export function step(tank: Tank, dt: number, live: boolean, ev: Events): void {
       const names: string[] = [];
       for (let i = 0; i < count && tank.fish.length < MAX_FISH; i++) {
         const fry = newFish(tank, mix(e.a, e.b, tank), e.x + (rnd() - 0.5) * 30, e.y - 10, e.gen);
+        // A drawn parent passes its look on, recoloured a little, to about half the brood.
+        const look = e.looks && e.looks.length > 0 && rnd() < 0.6 ? pick(e.looks) : undefined;
+        if (look && tank.sprites[look.sprite]) { fry.sprite = look.sprite; fry.spriteHue = look.hue + (rnd() - 0.5) * 70; }
         tank.fish.push(fry);
         names.push(fry.name.split(' ')[0]!);
         tank.born++;
@@ -383,7 +417,8 @@ function lifeOf(tank: Tank, f: Fish, dt: number, live: boolean, ev: Events): voi
     if (mate) {
       f.cooldown = 25 * 60 + rnd() * 20 * 60;
       mate.cooldown = 25 * 60 + rnd() * 20 * 60;
-      tank.eggs.push({ x: (f.x + mate.x) / 2, y: FLOOR - 6, t: HATCH_TIME, a: f.g, b: mate.g, gen: Math.max(f.gen, mate.gen) + 1, parent: f.name.split(' ')[0]! });
+      tank.eggs.push({ x: (f.x + mate.x) / 2, y: FLOOR - 6, t: HATCH_TIME, a: f.g, b: mate.g, gen: Math.max(f.gen, mate.gen) + 1, parent: f.name.split(' ')[0]!,
+        looks: [f, mate].filter((p) => p.sprite !== undefined).map((p) => ({ sprite: p.sprite!, hue: p.spriteHue ?? 0 })) });
     }
   }
 
@@ -514,8 +549,9 @@ function move(tank: Tank, f: Fish, dt: number, ev: Events): void {
 
 const KEY = 'living-fishtank-v2';
 
-export function save(tank: Tank): void {
-  try { localStorage.setItem(KEY, JSON.stringify(tank)); } catch { /* full or private mode: the tank just won't persist */ }
+export function save(tank: Tank): boolean {
+  pruneSprites(tank);
+  try { localStorage.setItem(KEY, JSON.stringify(tank)); return true; } catch { return false; /* full or private mode: the tank just will not persist */ }
 }
 
 export function load(): Tank | null {
@@ -523,7 +559,9 @@ export function load(): Tank | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const t = JSON.parse(raw) as Tank;
-    return t.version === 2 && Array.isArray(t.fish) ? t : null;
+    if (t.version !== 2 || !Array.isArray(t.fish)) return null;
+    t.sprites ??= {};
+    return t;
   } catch { return null; }
 }
 

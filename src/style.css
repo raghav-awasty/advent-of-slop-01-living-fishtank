@@ -89,3 +89,29 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
   .meter i { width: 44px; }
   .hud h1 small { display: none; }
 }
+
+.tools button.add { background: #e2ab2f; color: #1c1a17; border-color: #e2ab2f; font-weight: 700; }
+.addfish { z-index: 10; }
+.addfish-box { max-width: 680px; padding: 0.8rem 1rem 0.9rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+.addfish .tabs { display: flex; gap: 0.35rem; margin-bottom: 0.4rem; }
+.addfish .tabs button, .addfish .row button, .addfish .file {
+  border: 1px solid rgba(0,0,0,0.15); border-radius: 999px; padding: 0.35rem 0.7rem; background: #fff; color: #1c1a17;
+  font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.addfish .tabs button.on, .addfish .row button.on { background: #0f3b2d; color: #f6ecd6; }
+.addfish .tabs .x { margin-left: auto; }
+.addfish .help { margin: 0.2rem 0 0.5rem; font-size: 0.85rem; }
+.addfish .help p { margin: 0 0 0.4rem; }
+.addfish .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.addfish .file input { display: none; }
+.addfish .pad {
+  border-radius: 8px; overflow: hidden; border: 1px solid rgba(0,0,0,0.2);
+  background: repeating-conic-gradient(#e9e2cf 0 25%, #f8f4ea 0 50%) 0 0 / 20px 20px;
+}
+.addfish .pad canvas { display: block; width: 100%; aspect-ratio: 600 / 360; touch-action: none; cursor: crosshair; }
+.addfish .swatches { display: flex; gap: 0.25rem; }
+.addfish .swatch { width: 1.4rem; height: 1.4rem; padding: 0 !important; border-radius: 50% !important; border: 2px solid rgba(0,0,0,0.25) !important; }
+.addfish input[type=color] { width: 2rem; height: 1.6rem; border: 0; padding: 0; background: none; }
+.addfish .name { flex: 1; min-width: 10rem; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid rgba(0,0,0,0.2); font: inherit; background: #fff; color: #1c1a17; }
+.addfish .go { background: #0f3b2d !important; color: #f6ecd6 !important; font-weight: 700; }
+.addfish .msg { margin: 0.4rem 0 0; font-size: 0.8rem; color: #8a1f1f; min-height: 1em; }
