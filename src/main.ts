@@ -1,8 +1,9 @@
 import './style.css';
 import { openAddFish } from './addfish';
+import { openWatch, tune } from './tv';
 import { draw, fishAt, toTank, viewFor, type View } from './render';
 import {
-  FLOOR, MAX_FISH, SURFACE, W, addCustomFish, adult, ageText, catchUp, changeWater, feed, jobOf, load, manager, newFilter, newTank,
+  FLOOR, MAX_FISH, SURFACE, TV, W, addCustomFish, adult, ageText, catchUp, changeWater, feed, jobOf, load, manager, newFilter, newTank,
   noEvents, restock, save, scrub, shows, stats, step, tap, tightenLid, traits, type Events, type Fish,
   type Tank,
 } from './sim';
@@ -164,6 +165,11 @@ canvas.addEventListener('pointerdown', (e) => {
   const r = canvas.getBoundingClientRect();
   const p = toTank(view, e.clientX - r.left, e.clientY - r.top);
   if (p.x < 0 || p.x > W || p.y < 0 || p.y > FLOOR + 20) { selected = undefined; ui(); return; }
+  if (p.x >= TV.x && p.x <= TV.x + TV.w && p.y >= TV.y && p.y <= TV.y + TV.h) {
+    if (!tank.tvOn) { tank.tvOn = true; ui(); }
+    openWatch(shows[tank.channel]!, ui);
+    return;
+  }
   const f = fishAt(tank, p.x, p.y);
   if (f) {
     selected = f;
@@ -225,6 +231,7 @@ function ui(): void {
   $('#meters').innerHTML = html;
 
   const show = shows[tank.channel]!;
+  tune(tank.channel, tank.tvOn);
   $('#channel').textContent = `📺 ${tank.tvOn ? show.title : 'TV off'}`;
   $('#tv').textContent = tank.tvOn ? '⏻ Off' : '⏻ On';
   const unread = tank.memos.filter((m) => !m.read).length;

@@ -16,9 +16,11 @@ Day 1 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a fishtank that
   union, go on strike with picket signs and stop breeding.
 - **Fish evolve from how you treat them.** Tapping fish startles them and breeds nervous, spiky fry. Leaving the tank
   alone breeds philosophers who think out loud.
-- **There is a TV.** Fish who watch it learn from the show on: *Drain Runners* (escaping), *Kelp Kitchen with Chef
-  Bubbles* (they eat algae off the glass), *Synergy Hour* (meetings around the manager), *Shark Week (Unrated)* (nerves)
-  and *Lo-fi Bubbles to Swim To* (calm and healthier). Fish who learned to escape slowly work on a plan across your
+- **There is a TV**, playing real, openly licensed footage. Tap it to watch bigger. Fish who watch learn from what's
+  on: *Drain Runners* (a salmon run: they plot an escape), *Kelp Kitchen with Chef Bubbles* (a fish grazing on glass:
+  they eat the algae), *Synergy Hour* (a school of bannerfish: meetings around the manager), *Shark Week (Unrated)*
+  (nerves), *Lo-fi Reef to Swim To* (calm and healthier), *Catch of the Day* (trawlers: nerves) and *Chef's Table:
+  Salmon Edition* (salmon in a pan: existential dread). Fish who learned to escape slowly work on a plan across your
   visits. Tighten the lid, or one of them will be gone.
 - **Add your own fish.** Draw one, or take a photo of one (a toy, a sticker, a drawing on paper) and the page cuts it
   out from a plain background, with an eraser for touch-ups. It swims with a wave through its body, and its fry can
@@ -30,9 +32,18 @@ over.
 
 ## Sources
 
-Nothing external: the fish, tank, TV shows, names, memos and headlines are all generated or written in this repository.
-Photos and drawings you add stay in your own browser.
-The TV shows are original parodies.
+TV footage, streamed from Wikimedia Commons:
+
+- [Adams River salmon run](https://commons.wikimedia.org/wiki/File:AdamsRiverSalmonRun.ogv) by The Interior, CC BY 3.0
+- [Fish nibbling at an aquarium wall](https://commons.wikimedia.org/wiki/File:Fish_nibbling_at_an_aquarium_wall.webm) by Jo-Jo Eumerus, CC BY-SA 4.0
+- [Heniochus im Roten Meer](https://commons.wikimedia.org/wiki/File:Heniochus_im_Roten_Meer,_%C3%84gypten_DSCF6541.webm) by Kora27, CC BY-SA 4.0
+- [Oceanic whitetip shark, Red Sea](https://commons.wikimedia.org/wiki/File:Longimanus_RedSea2009.ogv) by Cvf-ps, CC BY 3.0
+- [Korallenriff im Roten Meer](https://commons.wikimedia.org/wiki/File:Unterwasserwelt,_Korallenriff_im_Roten_Meer_DSCF1654.webm) by Kora27, CC BY-SA / GFDL
+- [Kurzerklärt: Fischfang mit Grundschleppnetzen](https://commons.wikimedia.org/wiki/File:Kurzerkl%C3%A4rt,_Fischfang_mit_Grundschleppnetzen_-_Tagesschau.webm) by Tagesschau (ARD), CC BY-SA 4.0
+- [Cooking salmon](https://commons.wikimedia.org/wiki/File:Cooking_Salmon_20200410_141528.webm) by Edvaldo LL Souza, CC BY-SA 4.0
+
+Everything else (the fish, tank, show names, memos and headlines) is generated or written in this repository. Photos
+and drawings you add stay in your own browser.
 
 ## How it was made
 

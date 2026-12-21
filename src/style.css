@@ -115,3 +115,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 .addfish .name { flex: 1; min-width: 10rem; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid rgba(0,0,0,0.2); font: inherit; background: #fff; color: #1c1a17; }
 .addfish .go { background: #0f3b2d !important; color: #f6ecd6 !important; font-weight: 700; }
 .addfish .msg { margin: 0.4rem 0 0; font-size: 0.8rem; color: #8a1f1f; min-height: 1em; }
+
+.tv-src { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
+.watch { z-index: 10; }
+.watch-box { max-width: 760px; }
+.watch-box h2 { margin: 0; }
+.watch-box .teaches { margin: 0.15rem 0 0.6rem; opacity: 0.7; }
+.watch-box .screen { border-radius: 14px; overflow: hidden; background: #000; border: 10px solid #5b3b23; }
+.watch-box .screen video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 60vh; object-fit: contain; position: static; opacity: 1; pointer-events: auto; }
+.watch-box .credit { font-size: 0.8rem; opacity: 0.8; }
+.watch-box .credit a { color: #0f3b2d; }

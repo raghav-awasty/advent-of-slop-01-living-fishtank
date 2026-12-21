@@ -1,5 +1,6 @@
 // Drawing the tank on a canvas. Everything is generated: no images.
 import { FLOOR, H, SURFACE, TV, W, adult, manager, shows, type Fish, type Tank } from './sim';
+import { tvReady, tvVideo } from './tv';
 
 interface Pebble { x: number; y: number; r: number; c: string }
 interface Blob { x: number; y: number; r: number; at: number }
@@ -326,6 +327,26 @@ function drawTV(ctx: CanvasRenderingContext2D, tank: Tank, t: number): void {
   if (!tank.tvOn) {
     ctx.fillStyle = '#111';
     ctx.fillRect(sx, sy, sw, sh);
+  } else if (tvReady()) {
+    // Real footage, cropped to fill the screen, with a little CRT warmth.
+    const v = tvVideo();
+    const k = Math.max(sw / v.videoWidth, sh / v.videoHeight);
+    const vw = v.videoWidth * k;
+    const vh = v.videoHeight * k;
+    ctx.drawImage(v, sx + (sw - vw) / 2, sy + (sh - vh) / 2, vw, vh);
+    ctx.fillStyle = 'rgba(255,220,160,0.06)';
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    for (let yy = sy; yy < sy + sh; yy += 3) ctx.fillRect(sx, yy, sw, 1);
+    const show = shows[tank.channel]!;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(sx, sy + sh - 15, sw, 15);
+    ctx.fillStyle = show.colors[0];
+    ctx.fillRect(sx, sy + sh - 15, 3, 15);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(show.title.toUpperCase(), sx + 6, sy + sh - 4.5, sw - 10);
   } else {
     const show = shows[tank.channel]!;
     const [a, b] = show.colors;

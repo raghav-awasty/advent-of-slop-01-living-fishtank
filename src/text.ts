@@ -134,3 +134,13 @@ export const thoughts = {
   happy: ['nice', 'love it here', 'blub', 'great water today', 'wheee'],
   tv: ['shh, it\'s on', 'this show gets me', 'take notes'],
 } as const;
+
+export const tvThoughts: Record<string, readonly string[]> = {
+  escape: ['look at them GO', 'uphill. in water. legends', 'that could be us', 'taking notes on the jumping part'],
+  kelp: ['ooh, technique', 'so that\'s how you eat glass', 'chef\'s kiss', 'i could do that'],
+  synergy: ['what a great team', 'look at that alignment', 'they all face the same way. inspiring', 'circle back... in a circle'],
+  shark: ['NOPE', 'turn it off turn it off', 'he\'s just misunderstood', 'i\'m not scared you\'re scared'],
+  lofi: ['so calm', 'mmm, coral', 'this is my happy place', 'vibes'],
+  catch: ['where are they taking them', 'is that... a net', 'why is everyone so quiet', 'change the channel please'],
+  cook: ['is that... gerald?', 'why is it sizzling', 'i have so many questions', 'i don\'t like this show', 'what is a "lemon butter"'],
+};

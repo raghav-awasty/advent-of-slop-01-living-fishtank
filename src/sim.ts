@@ -1,13 +1,13 @@
 // The tank: its fish, its upkeep and its office politics. No drawing here.
 import {
-  fishName, headlines, jobLadder, managerTitle, memoBodies, memoSubjects, pick, thoughts,
+  fishName, headlines, jobLadder, managerTitle, memoBodies, memoSubjects, pick, thoughts, tvThoughts,
 } from './text';
 
 export const W = 1000; // tank units; the renderer scales them to the window
 export const H = 600;
 export const FLOOR = H - 60;
 export const SURFACE = 40;
-export const TV = { x: 60, y: FLOOR - 120, w: 150, h: 105 };
+export const TV = { x: 45, y: FLOOR - 160, w: 215, h: 145 };
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -15,14 +15,28 @@ const ADULT_AGE = 10 * 60;
 const HATCH_TIME = 2 * 60;
 export const MAX_FISH = 22;
 
-export type ShowId = 'escape' | 'kelp' | 'synergy' | 'shark' | 'lofi';
-export interface Show { id: ShowId; title: string; teaches: string; trait: string; colors: [string, string] }
+export type ShowId = 'escape' | 'kelp' | 'synergy' | 'shark' | 'lofi' | 'catch' | 'cook';
+/** A Wikimedia Commons video: `path` is its hashed folder and file name, `webm` the transcode height to stream. */
+export interface Clip { path: string; webm: string; caption: string; author: string; license: string; licenseUrl: string; page: string }
+export interface Show { id: ShowId; title: string; teaches: string; trait: string; colors: [string, string]; clip: Clip }
+const commons = (name: string) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name.replace(/ /g, '_'))}`;
+const ccBy3 = 'https://creativecommons.org/licenses/by/3.0/';
+const ccBySa4 = 'https://creativecommons.org/licenses/by-sa/4.0/';
 export const shows: Show[] = [
-  { id: 'escape', title: 'Drain Runners', teaches: 'how to escape the tank', trait: 'scheming', colors: ['#ff8a3d', '#1f6fb2'] },
-  { id: 'kelp', title: 'Kelp Kitchen with Chef Bubbles', teaches: 'how to eat algae off the glass', trait: 'into cooking', colors: ['#5fbf4a', '#f5e9c8'] },
-  { id: 'synergy', title: 'Synergy Hour', teaches: 'how to hold meetings', trait: 'very corporate', colors: ['#9aa6b8', '#2b3a55'] },
-  { id: 'shark', title: 'Shark Week (Unrated)', teaches: 'fear', trait: 'jumpy', colors: ['#d23a3a', '#111'] },
-  { id: 'lofi', title: 'Lo-fi Bubbles to Swim To', teaches: 'how to relax', trait: 'chill', colors: ['#c58ee8', '#3b2a5c'] },
+  { id: 'escape', title: 'Drain Runners', teaches: 'how to escape the tank', trait: 'scheming', colors: ['#ff8a3d', '#1f6fb2'],
+    clip: { path: '2/24/AdamsRiverSalmonRun.ogv', webm: '240p', caption: 'Sockeye salmon fight their way up the Adams River', author: 'The Interior', license: 'CC BY 3.0', licenseUrl: ccBy3, page: commons('AdamsRiverSalmonRun.ogv') } },
+  { id: 'kelp', title: 'Kelp Kitchen with Chef Bubbles', teaches: 'how to eat algae off the glass', trait: 'into cooking', colors: ['#5fbf4a', '#f5e9c8'],
+    clip: { path: 'd/d8/Fish nibbling at an aquarium wall.webm', webm: '480p', caption: 'A fish nibbles algae off an aquarium wall', author: 'Jo-Jo Eumerus', license: 'CC BY-SA 4.0', licenseUrl: ccBySa4, page: commons('Fish nibbling at an aquarium wall.webm') } },
+  { id: 'synergy', title: 'Synergy Hour', teaches: 'how to hold meetings', trait: 'very corporate', colors: ['#9aa6b8', '#2b3a55'],
+    clip: { path: '6/69/Heniochus im Roten Meer, Ägypten DSCF6541.webm', webm: '480p', caption: 'Bannerfish (Heniochus) hold a meeting in the Red Sea', author: 'Kora27', license: 'CC BY-SA 4.0', licenseUrl: ccBySa4, page: commons('Heniochus im Roten Meer, Ägypten DSCF6541.webm') } },
+  { id: 'shark', title: 'Shark Week (Unrated)', teaches: 'fear', trait: 'jumpy', colors: ['#d23a3a', '#111'],
+    clip: { path: 'e/e7/Longimanus RedSea2009.ogv', webm: '480p', caption: 'An oceanic whitetip shark at Little Brother, Red Sea', author: 'Cvf-ps', license: 'CC BY 3.0', licenseUrl: ccBy3, page: commons('Longimanus RedSea2009.ogv') } },
+  { id: 'lofi', title: 'Lo-fi Reef to Swim To', teaches: 'how to relax', trait: 'chill', colors: ['#c58ee8', '#3b2a5c'],
+    clip: { path: '4/4f/Unterwasserwelt, Korallenriff im Roten Meer DSCF1654.webm', webm: '480p', caption: 'A coral reef in the Red Sea', author: 'Kora27', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/', page: commons('Unterwasserwelt, Korallenriff im Roten Meer DSCF1654.webm') } },
+  { id: 'catch', title: 'Catch of the Day', teaches: 'what a trawler is', trait: 'haunted', colors: ['#3c6e91', '#0d1b2a'],
+    clip: { path: '1/1d/Kurzerklärt, Fischfang mit Grundschleppnetzen - Tagesschau.webm', webm: '480p', caption: 'How bottom trawling works (Kurzerklärt)', author: 'Tagesschau (ARD)', license: 'CC BY-SA 4.0', licenseUrl: ccBySa4, page: commons('Kurzerklärt, Fischfang mit Grundschleppnetzen - Tagesschau.webm') } },
+  { id: 'cook', title: "Chef's Table: Salmon Edition", teaches: 'where fish go when they leave', trait: 'existentially worried', colors: ['#e9a03b', '#3a1f0f'],
+    clip: { path: '3/3c/Cooking Salmon 20200410 141528.webm', webm: '480p', caption: 'Salmon sizzling in a pan', author: 'Edvaldo LL Souza', license: 'CC BY-SA 4.0', licenseUrl: ccBySa4, page: commons('Cooking Salmon 20200410 141528.webm') } },
 ];
 export function showById(id: ShowId): Show {
   return shows.find((s) => s.id === id) ?? shows[0]!;
@@ -102,7 +116,7 @@ function newFish(tank: Tank, g: Genome, x: number, y: number, gen: number, age =
   return {
     id: tank.nextId++, name: fishName(rnd), g, gen, x, y, vx: 0, vy: 0, tx: x, ty: y, face: 1,
     age, hunger: 0.2, health: 1, cooldown: 5 * 60,
-    learned: { escape: 0, kelp: 0, synergy: 0, shark: 0, lofi: 0 },
+    learned: { escape: 0, kelp: 0, synergy: 0, shark: 0, lofi: 0, catch: 0, cook: 0 },
     activity: 'swim', activityT: 0, thought: '', thoughtT: 0, startle: 0, escapeT: 0, wiggle: rnd() * 10,
   };
 }
@@ -400,7 +414,8 @@ function lifeOf(tank: Tank, f: Fish, dt: number, live: boolean, ev: Events): voi
   // Neglect turns fish thoughtful; tapping keeps them on edge.
   if (tank.now - tank.lastCare > 2 * HOUR * 1000) f.g.philosophy = clamp(f.g.philosophy + dt / (2 * DAY));
   if (f.learned.lofi >= 1) f.g.nervous = clamp(f.g.nervous - dt / DAY);
-  if (f.learned.shark >= 1) f.g.nervous = clamp(f.g.nervous + dt / (2 * DAY));
+  if (f.learned.shark >= 1 || f.learned.catch >= 1) f.g.nervous = clamp(f.g.nervous + dt / (2 * DAY));
+  if (f.learned.cook >= 1) f.g.philosophy = clamp(f.g.philosophy + dt / DAY);
 
   if (f.health <= 0 || f.age > f.g.life * DAY) { removeFish(tank, f, 'death', ev); return; }
 
@@ -535,7 +550,7 @@ function move(tank: Tank, f: Fish, dt: number, ev: Events): void {
     if (f.activity === 'strike') say(f, thoughts.strike);
     else if (boss && rnd() < 0.6) say(f, thoughts.manager);
     else if (f.activity === 'meeting') say(f, thoughts.meeting);
-    else if (f.activity === 'tv' && d < 60) say(f, thoughts.tv);
+    else if (f.activity === 'tv' && d < 60) say(f, rnd() < 0.75 ? tvThoughts[shows[tank.channel]!.id] ?? thoughts.tv : thoughts.tv);
     else if (f.activity === 'plan') say(f, thoughts.plan);
     else if (f.hunger > 0.6) say(f, thoughts.hungry);
     else if (stF.water < 0.4) say(f, thoughts.dirty);
@@ -561,6 +576,8 @@ export function load(): Tank | null {
     const t = JSON.parse(raw) as Tank;
     if (t.version !== 2 || !Array.isArray(t.fish)) return null;
     t.sprites ??= {};
+    for (const f of t.fish) for (const sh of shows) f.learned[sh.id] ??= 0;
+    if (t.channel >= shows.length) t.channel = 0;
     return t;
   } catch { return null; }
 }
