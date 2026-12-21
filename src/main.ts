@@ -22,23 +22,39 @@ app.innerHTML = `
     <ol id="memos"></ol>
   </aside>
   <footer class="dock">
-    <div class="panel">
-      <div class="brand"><h1>Living fishtank</h1><small>Fish &amp; Co., Tank Division</small></div>
-      <div class="meters" id="meters"></div>
-    <div class="tools" id="tools">
-      <button data-act="add" class="add">➕ Add a fish</button>
-      <button data-act="feed" title="Drop flakes. You can also tap the water anywhere.">🍤 Feed</button>
-      <button data-act="water" title="Swap out the murky water">💧 Water</button>
-      <button data-act="scrub" title="Scrub algae off the glass">🧽 Scrub</button>
-      <button data-act="filter" title="Put in a fresh filter">🌀 Filter</button>
-      <button data-act="lid" title="Tighten the lid">🔒 Lid</button>
-      <button data-act="channel" id="channel" title="Change the channel">📺</button>
-      <button data-act="tv" id="tv" title="Turn the TV on or off">⏻</button>
-      <button data-act="inbox" id="inbox-btn">📬 Inbox</button>
-      <button data-act="family">🌳 Family</button>
-      <button data-act="sound" id="sound">🔇 Sound</button>
-      <button data-act="restock" id="restock" hidden>🛍️ Buy 4 fish</button>
-    </div>
+    <div class="console" id="tools">
+      <div class="plate"><span class="screw"></span><strong>FISH &amp; CO.</strong><em>Tank Control Mk II</em><small>Living fishtank</small><span class="screw"></span></div>
+      <section class="module">
+        <h2>Life support</h2>
+        <div class="gauges" id="meters"></div>
+      </section>
+      <section class="module keys">
+        <h2>Maintenance</h2>
+        <div class="keyrow">
+          <button class="key" data-act="feed" id="k-feed" title="Drop flakes for everyone. You can also tap the water."><b></b><span>🍤</span>Feed</button>
+          <button class="key" data-act="water" id="k-water" title="Full water change"><b></b><span>💧</span>Water</button>
+          <button class="key" data-act="scrub" id="k-scrub" title="Scrub algae off the glass"><b></b><span>🧽</span>Scrub</button>
+          <button class="key" data-act="filter" id="k-filter" title="Fit a fresh filter"><b></b><span>🌀</span>Filter</button>
+          <button class="key" data-act="lid" id="k-lid" title="Tighten the lid"><b></b><span>🔒</span>Lid</button>
+        </div>
+      </section>
+      <section class="module broadcast">
+        <h2>Broadcast</h2>
+        <div class="tvctl">
+          <button class="lcd" data-act="channel" id="channel" title="Next channel"><small id="ch-no">CH 1</small><span id="ch-name"></span></button>
+          <button class="switch" data-act="tv" id="tv" title="TV power" role="switch"><i></i><small>TV</small></button>
+        </div>
+      </section>
+      <section class="module keys">
+        <h2>Office</h2>
+        <div class="keyrow">
+          <button class="key gold" data-act="add" title="Draw a fish or add one from a photo"><b></b><span>➕</span>Add fish</button>
+          <button class="key" data-act="inbox" id="inbox-btn" title="Memos from management"><b></b><span>📬</span>Inbox<em id="unread"></em></button>
+          <button class="key" data-act="family" title="Family tree and obituaries"><b></b><span>🌳</span>Family</button>
+          <button class="key" data-act="restock" id="restock" hidden><b></b><span>🛍️</span>Buy 4</button>
+          <button class="switch" data-act="sound" id="sound" title="Sound" role="switch"><i></i><small>SOUND</small></button>
+        </div>
+      </section>
     </div>
     <div class="ticker"><span class="tag">TANK NEWS</span><div class="track"><span id="news"></span></div></div>
   </footer>
@@ -228,29 +244,40 @@ function renderMemos(): void {
 
 // ---- The heads-up display ----------------------------------------------------------------------
 
-function meter(label: string, value: number, warn = 0.35): string {
+function meter(label: string, value: number, warn = 0.35, cls = ''): string {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
-  const cls = value < warn * 0.5 ? 'bad' : value < warn ? 'warn' : '';
-  return `<div class="meter ${cls}"><span>${label}</span><i style="--v:${pct}%"></i></div>`;
+  const state = cls || (value < warn * 0.5 ? 'bad' : value < warn ? 'warn' : 'ok');
+  return `<div class="gauge ${state}"><b class="lamp"></b><span>${label}</span><i style="--v:${pct}%"></i><em>${pct}</em></div>`;
 }
 
 let newsText = '';
 function ui(): void {
   const s = stats(tank);
   let html = meter('Food', s.food) + meter('Water', s.water) + meter('Glass', s.glass) + meter('Filter', s.filter, 0.25) + meter('Morale', s.morale, 0.4);
-  if (tank.plan > 0.05) html += `<div class="meter plan"><span title="Suspicious activity">Suspicious</span><i style="--v:${Math.round(tank.plan * 100)}%"></i></div>`;
+  html += tank.plan > 0.05 ? meter('Suspic.', tank.plan, 0, tank.plan > 0.5 ? 'bad plan' : 'plan') : meter('Lid', tank.lid, 0.3);
   if (tank.striking) html += '<div class="strike">ON STRIKE</div>';
   $('#meters').innerHTML = html;
+  // Warning lights on the keys that would fix what's wrong.
+  const warn = (id: string, on: boolean) => $(id).classList.toggle('lit', on);
+  warn('#k-feed', s.food < 0.35);
+  warn('#k-water', s.water < 0.4);
+  warn('#k-scrub', s.glass < 0.5);
+  warn('#k-filter', s.filter < 0.25);
+  warn('#k-lid', tank.plan > 0.25 || tank.lid < 0.3);
 
   const show = shows[tank.channel]!;
   tune(tank.channel, tank.tvOn);
-  $('#channel').textContent = `📺 ${tank.tvOn ? show.title : 'TV off'}`;
-  $('#tv').textContent = tank.tvOn ? '⏻ Off' : '⏻ On';
+  $('#ch-no').textContent = tank.tvOn ? `CH ${tank.channel + 1}` : 'CH --';
+  $('#ch-name').textContent = tank.tvOn ? show.title : 'NO SIGNAL';
+  $('#channel').classList.toggle('off', !tank.tvOn);
+  $('#tv').classList.toggle('on', tank.tvOn);
+  $('#tv').setAttribute('aria-checked', String(tank.tvOn));
   const unread = tank.memos.filter((m) => !m.read).length;
-  $('#inbox-btn').textContent = unread ? `📬 Inbox (${unread})` : '📭 Inbox';
-  $('#inbox-btn').classList.toggle('ping', unread > 0);
+  $('#unread').textContent = unread ? String(Math.min(99, unread)) : '';
+  $('#inbox-btn').classList.toggle('lit', unread > 0);
   $('#restock').hidden = tank.fish.length >= 3;
-  $('#sound').textContent = soundOn() ? '🔊 Sound' : '🔇 Sound';
+  $('#sound').classList.toggle('on', soundOn());
+  $('#sound').setAttribute('aria-checked', String(soundOn()));
   if (!$('#inbox').hidden) { renderMemos(); for (const m of tank.memos) m.read = true; }
 
   const text = tank.news.slice(0, 6).join('   ✦   ');
