@@ -68,8 +68,8 @@ stepHooks.push((tank, dt, live, ev) => {
   }
 
   // Layoffs: when food has been short for a while, someone gets the cardboard box.
-  tank.famineT = s.food < 0.25 ? tank.famineT + dt : Math.max(0, tank.famineT - dt * 2);
-  if (tank.famineT > 30 * 60 && tank.now >= tank.nextLayoff) {
+  tank.famineT = s.food < 0.08 ? tank.famineT + dt : Math.max(0, tank.famineT - dt * 2);
+  if (tank.famineT > 4 * 60 * 60 && tank.now >= tank.nextLayoff) {
     tank.nextLayoff = tank.now + 6 * HOUR;
     tank.famineT = 0;
     layoff(tank, ev);

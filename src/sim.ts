@@ -13,7 +13,7 @@ const HOUR = 3600;
 const DAY = 24 * HOUR;
 const ADULT_AGE = 10 * 60;
 const HATCH_TIME = 2 * 60;
-export const MAX_FISH = 22;
+export const MAX_FISH = 16;
 
 export type ShowId = 'escape' | 'kelp' | 'synergy' | 'shark' | 'lofi' | 'catch' | 'cook';
 /** A Wikimedia Commons video: `path` is its hashed folder and file name, `webm` the transcode height to stream. */
@@ -238,13 +238,14 @@ function say(f: Fish, list: readonly string[], seconds = 5): void {
 function cared(tank: Tank): void { tank.lastCare = tank.now; }
 
 export function feed(tank: Tank, x?: number): void {
-  const cx = x ?? 200 + rnd() * 600;
-  for (let i = 0; i < 6; i++) tank.food.push({ x: cx + (rnd() - 0.5) * 60, y: SURFACE + rnd() * 10, vy: 12 + rnd() * 10, drift: rnd() * 6, age: 0 });
+  // A tap drops a pinch where you tapped; the Feed button feeds everyone, about two flakes each.
+  const count = x === undefined ? Math.max(6, tank.fish.length * 2 + 2) : 6;
+  for (let i = 0; i < count; i++) tank.food.push({ x: (x ?? 120 + rnd() * 760) + (rnd() - 0.5) * 60, y: SURFACE + rnd() * 10, vy: 12 + rnd() * 10, drift: rnd() * 6, age: 0 });
   sfx.push('feed');
   cared(tank);
 }
 export function changeWater(tank: Tank): void {
-  sfx.push('pour'); tank.dirt = Math.max(0, tank.dirt - 0.7); cared(tank); }
+  sfx.push('pour'); tank.dirt = Math.min(tank.dirt, 0.04); cared(tank); }
 export function scrub(tank: Tank): void {
   sfx.push('scrub'); tank.algae = Math.max(0, tank.algae - 0.8); cared(tank); }
 export function newFilter(tank: Tank): void {
@@ -328,24 +329,27 @@ export function step(tank: Tank, dt: number, live: boolean, ev: Events): void {
   const daylight = hour >= 7 && hour < 20 ? 1 : 0.3;
 
   // Upkeep decays.
-  tank.filter = clamp(tank.filter - dt / (3 * DAY));
-  const leftovers = tank.food.length;
-  tank.dirt = clamp(tank.dirt + dt * ((0.6 + n * 0.12) / DAY) * (1.7 - tank.filter * 1.2) + leftovers * dt * 0.00002);
+  tank.filter = clamp(tank.filter - dt / (5 * DAY));
+  tank.dirt = clamp(tank.dirt + dt * ((0.15 + n * 0.01) / DAY) * (1.7 - tank.filter * 1.2));
   const farmers = tank.fish.filter((f) => f.learned.kelp >= 1).length;
-  tank.algae = clamp(tank.algae + dt * daylight / (1.2 * DAY) * (0.6 + tank.dirt) - dt * farmers * 0.4 / DAY);
+  tank.algae = clamp(tank.algae + dt * daylight / (2.2 * DAY) * (0.6 + tank.dirt) - dt * farmers * 0.4 / DAY);
   tank.tapStress = clamp(tank.tapStress - dt / 900);
-  tank.lid = clamp(tank.lid - dt / (2 * DAY));
+  tank.lid = clamp(tank.lid - dt / (3 * DAY));
 
   // Unions form when neglect drags on.
   const st = stats(tank);
-  const bad = st.food < 0.3 || st.water < 0.3;
-  tank.strikeT = bad ? tank.strikeT + dt : Math.max(0, tank.strikeT - dt * 3);
-  if (!tank.striking && tank.strikeT > 5 * 60 && n >= 2) {
+  // Only when things get really bad: near-empty bellies or soup for water, for a good while.
+  const health = tank.fish.reduce((a, f) => a + f.health, 0) / Math.max(1, n);
+  const dire = (st.food < 0.08 || st.water < 0.12) && health < 0.75;
+  const recovered = st.food > 0.4 && st.water > 0.4;
+  tank.strikeT = dire ? tank.strikeT + dt : Math.max(0, tank.strikeT - dt * 3);
+  if (!tank.striking && tank.strikeT > HOUR && n >= 2) {
     tank.striking = true;
     memo(tank, 'union');
     news(tank, pick(headlines.union));
     ev.log.push('The fish formed a union and went on strike.');
-  } else if (tank.striking && !bad && tank.strikeT < 60) {
+  } else if (tank.striking && recovered) {
+    tank.strikeT = 0;
     tank.striking = false;
     memo(tank, 'happy', 'The strike is over. Conditions are acceptable. We will resume breeding and looking cute.', 'Strike ends');
     news(tank, 'STRIKE ENDS AFTER HUMAN "FINALLY DOES SOMETHING"');
@@ -418,7 +422,7 @@ export function step(tank: Tank, dt: number, live: boolean, ev: Events): void {
     fl.age += dt;
     fl.y = Math.min(FLOOR - 4, fl.y + fl.vy * dt);
     if (live) fl.x += Math.sin(fl.age * 2 + fl.drift) * dt * 6;
-    if (fl.age > 15 * 60) { tank.food.splice(tank.food.indexOf(fl), 1); tank.dirt = clamp(tank.dirt + 0.01); }
+    if (fl.age > 15 * 60) { tank.food.splice(tank.food.indexOf(fl), 1); tank.dirt = clamp(tank.dirt + 0.0015); }
   }
 
   for (const hook of stepHooks) hook(tank, dt, live, ev);
@@ -469,15 +473,16 @@ function obituary(tank: Tank, f: Fish, fate: Fate, job: string, tr: string[], ki
 
 function lifeOf(tank: Tank, f: Fish, dt: number, live: boolean, ev: Events): void {
   f.age += dt;
-  f.hunger = clamp(f.hunger + dt / (7 * HOUR));
+  f.hunger = clamp(f.hunger + dt / (18 * HOUR) * (0.7 + f.g.len * 0.3)); // bigger fish get hungry sooner
   f.cooldown = Math.max(0, f.cooldown - dt);
   f.thoughtT -= dt;
   f.startle = Math.max(0, f.startle - dt * 0.8);
 
   // Health follows the conditions.
-  let dh = dt / (2 * HOUR); // slow healing
-  if (f.hunger > 0.75) dh -= dt * (f.hunger - 0.7) / (3 * HOUR);
-  if (tank.dirt > 0.6) dh -= dt * (tank.dirt - 0.55) / (3 * HOUR);
+  // Fish heal slowly only when fed and in decent water; otherwise hunger and dirt wear them down.
+  let dh = f.hunger < 0.6 && tank.dirt < 0.5 ? dt / (2 * HOUR) : 0;
+  if (f.hunger > 0.75) dh -= dt * (f.hunger - 0.7) / (6 * HOUR);
+  if (tank.dirt > 0.6) dh -= dt * (tank.dirt - 0.55) / (6 * HOUR);
   if (f.learned.lofi >= 1) dh += dt / (6 * HOUR);
   f.health = clamp(f.health + dh);
 
@@ -490,9 +495,9 @@ function lifeOf(tank: Tank, f: Fish, dt: number, live: boolean, ev: Events): voi
   if (f.health <= 0 || f.age > f.g.life * DAY) { removeFish(tank, f, 'death', ev); return; }
 
   // Eating: live, they chase flakes; during catch-up they eat what was there.
-  if (!live && tank.food.length > 0 && f.hunger > 0.3) {
+  if (!live && tank.food.length > 0 && f.hunger > 0.15) {
     tank.food.pop();
-    f.hunger = clamp(f.hunger - 0.35);
+    f.hunger = clamp(f.hunger - 0.5);
   }
 
   // Breeding.
@@ -500,8 +505,8 @@ function lifeOf(tank: Tank, f: Fish, dt: number, live: boolean, ev: Events): voi
     tank.fish.length + tank.eggs.length * 2 < MAX_FISH && rnd() < dt / 600) {
     const mate = tank.fish.find((o) => o !== f && adult(o) && o.cooldown === 0 && o.hunger < 0.5 && o.activity !== 'escape');
     if (mate) {
-      f.cooldown = 25 * 60 + rnd() * 20 * 60;
-      mate.cooldown = 25 * 60 + rnd() * 20 * 60;
+      f.cooldown = 3 * HOUR + rnd() * 3 * HOUR;
+      mate.cooldown = 3 * HOUR + rnd() * 3 * HOUR;
       tank.eggs.push({ x: (f.x + mate.x) / 2, y: FLOOR - 6, t: HATCH_TIME, a: f.g, b: mate.g, gen: Math.max(f.gen, mate.gen) + 1, parent: f.name.split(' ')[0]!, parents: [f.id, mate.id],
         looks: [f, mate].filter((p) => p.sprite !== undefined).map((p) => ({ sprite: p.sprite!, hue: p.spriteHue ?? 0 })) });
     }
@@ -595,7 +600,7 @@ function move(tank: Tank, f: Fish, dt: number, ev: Events): void {
     f.tx = target.x; f.ty = target.y;
     if (Math.hypot(target.x - f.x, target.y - f.y) < 14 * f.g.len) {
       tank.food.splice(tank.food.indexOf(target), 1);
-      f.hunger = clamp(f.hunger - 0.35);
+      f.hunger = clamp(f.hunger - 0.5);
       if (rnd() < 0.3) say(f, thoughts.happy, 2);
     }
   } else if (f.activityT <= 0 || Math.hypot(f.tx - f.x, f.ty - f.y) < 12 && f.activity === 'swim') {
